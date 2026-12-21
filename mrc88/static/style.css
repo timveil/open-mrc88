@@ -76,6 +76,16 @@ main { padding: 0 20px 20px; }
 .detail ol { padding-left: 20px; }
 .detail li { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
 .detail li .describe { flex: 1 1 160px; }
+.steps { padding-bottom: 10px; border-bottom: 2px solid transparent; }
+.steps.drop-before { border-bottom-color: var(--accent); }
+.steps li[draggable] { cursor: grab; border-top: 2px solid transparent; }
+.steps .grip { color: var(--muted); }
+.steps li.dragging { opacity: 0.4; }
+.steps li.drop-before { border-top-color: var(--accent); }
+.steps li.empty { display: list-item; list-style: none; margin-left: -20px; padding: 4px 0; border-top: 2px solid transparent; }
+.steps li.empty.drop-before { border-top-color: var(--accent); }
+.copy-to { align-items: center; }
+.copy-to select { flex: 1; min-width: 0; }
 .detail .fields, .fixed { color: var(--muted); font-size: 12px; }
 
 table { border-collapse: collapse; width: 100%; }

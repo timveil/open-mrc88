@@ -22,7 +22,7 @@ for (let i = 0; i < 4; i++) {
 const POWER = 13;
 
 // painting: while dragging on the icon grid, the value the drag paints (true lights pixels).
-const state = { data: null, saved: null, zone: null, page: null, button: null, icon: null, painting: null };
+const state = { data: null, saved: null, zone: null, page: null, button: null, icon: null, painting: null, dragging: null };
 
 // Undo and redo since the last load or save, as snapshots of edits(). Changes closer together
 // than UNDO_GAP_MS (typing a name, dragging across icon pixels) undo as one step.
@@ -372,18 +372,87 @@ function showButton() {
       parts.push(el("p", { class: "field-error" }, "A hold needs a press: add a press command, or remove these."));
     }
     const names = current[kind];
-    const list = el("ol");
+    const list = el("ol", { class: "steps" });
     names.forEach((name, i) => {
-      const item = el("li");
-      item.append(el("code", {}, name), el("span", { class: "describe" }, describe(state.data.commands[name])),
+      const item = el("li", { draggable: "true", title: "Drag to reorder, or to move between press and hold" });
+      item.append(el("span", { class: "grip", "aria-hidden": "true" }, "⠿"), el("code", {}, name),
+        el("span", { class: "describe" }, describe(state.data.commands[name])),
         button("↑", () => move(names, i, -1), "Run earlier"),
         button("↓", () => move(names, i, 1), "Run later"),
         button("✕", () => { names.splice(i, 1); changed(); }, "Remove"));
+      item.ondragstart = (event) => {
+        state.dragging = { kind, from: i };
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", name);
+        item.classList.add("dragging");
+      };
+      item.ondragend = () => { state.dragging = null; item.classList.remove("dragging"); };
+      dropTarget(item, current, kind, () => i);
       list.append(item);
     });
-    parts.push(names.length ? list : el("p", { class: "hint" }, "Nothing."), addCommand(names));
+    if (!names.length) {
+      const empty = el("li", { class: "hint empty" }, "Nothing.");
+      dropTarget(empty, current, kind, () => 0);
+      list.append(empty);
+    }
+    dropTarget(list, current, kind, () => names.length); // below the last step: to the end
+    parts.push(list, addCommand(names));
   }
+  parts.push(copyButtonTo(state.button));
   detail.replaceChildren(...parts);
+}
+
+// Lets a dragged step be dropped before this item: in the same list to reorder it, or in the
+// other list to move it between press and hold.
+function dropTarget(item, pressed, kind, index) {
+  item.ondragover = (event) => {
+    if (!state.dragging) return;
+    event.preventDefault();
+    event.stopPropagation(); // a step's own target wins over its list's
+    item.classList.add("drop-before");
+  };
+  item.ondragleave = () => item.classList.remove("drop-before");
+  item.ondrop = (event) => {
+    if (!state.dragging) return;
+    event.preventDefault();
+    event.stopPropagation();
+    item.classList.remove("drop-before");
+    const { kind: fromKind, from } = state.dragging;
+    state.dragging = null;
+    let to = index();
+    const [name] = pressed[fromKind].splice(from, 1);
+    if (fromKind === kind && from < to) to -= 1; // removing it shifted the later items up
+    pressed[kind].splice(to, 0, name);
+    changed();
+  };
+}
+
+// Copies this button's press and hold steps onto another button, replacing what that one does.
+function copyButtonTo(id) {
+  const row = el("div", { class: "add copy-to" });
+  const select = el("select", { "aria-label": "Button to copy to" });
+  for (const page of state.data.pages) {
+    const group = el("optgroup", { label: page.zone === null ? pageLabel(page) : `Zone ${page.zone}: ${pageLabel(page)}` });
+    for (const other of page.buttons.map(String)) {
+      if (other === String(id)) continue;
+      group.append(el("option", { value: other }, `${state.data.keys[state.data.buttons[other].key]} (button ${other})`));
+    }
+    if (group.children.length) select.append(group);
+  }
+  const copy = () => {
+    const source = state.data.buttons[id];
+    const target = state.data.buttons[select.value];
+    target.press = [...source.press];
+    target.hold = [...source.hold];
+    changed();
+    document.getElementById("copy-note").textContent =
+      `Copied to ${state.data.keys[target.key]} (button ${select.value}). Undo brings back what it did.`;
+  };
+  row.append(el("label", {}, "Copy these steps to"), select,
+    button("Copy", copy, "Replace the other button's press and hold steps with these"));
+  const section = el("div");
+  section.append(el("h3", {}, "Copy"), row, el("p", { class: "hint", id: "copy-note", "aria-live": "polite" }));
+  return section;
 }
 
 function move(names, i, step) {
