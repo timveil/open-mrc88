@@ -33,6 +33,7 @@ from mrc88.fdl import Segment, check_firmware_image, load_fdl
 from mrc88.host import ICON_TABLE_ORDER, MACRO_TABLE_ORDER, OPTIONS_TABLE_ID, PROJECT_TABLE_IDS, Mrc88Host
 from mrc88.sim_server import serve
 from mrc88.ports import SerialPort
+from mrc88.upload import CompiledProject, compile_project
 from mrc88.simulator import (
     SAMPLE_PROJECT, SimulatedControlPort, SimulatedMrc88, SimulatedPort, sample_who_am_i, synthetic_images,
 )
@@ -1640,6 +1641,95 @@ class UiTest(unittest.TestCase):
         self.assertIn('[icons.50]\nimage = "icons/50.png"', (self.folder / "project.toml").read_text())
         project = ddp.parse_ddp(projectfile.apply_project(self.folder / "project.toml").ddp)
         self.assertEqual(icons.lit_pixels(project.buttons[50].inline_image)[0], [True] * 31)
+
+    def upload(self, version: str) -> tuple[int, dict]:
+        status, body = self.request("POST", ui.UPLOAD_PATH, self.server.token,
+                                    body=json.dumps({"version": version}).encode())
+        return status, json.loads(body)
+
+    def upload_status(self) -> dict:
+        return json.loads(self.get(ui.UPLOAD_PATH, self.server.token)[1])
+
+    def give_uploader(self, open_port: object = None) -> list[SimulatedMrc88]:
+        """Lets Upload send to simulated units; returns the units each upload opened."""
+        units: list[SimulatedMrc88] = []
+
+        def open_simulated() -> SimulatedPort:
+            units.append(SimulatedMrc88())
+            return SimulatedPort(units[-1])
+
+        self.server.uploader = ui.Uploader("a simulated MRC88", open_port or open_simulated)
+        return units
+
+    def buildable(self) -> CompiledProject:
+        """A project the builder accepts (this test's own project.toml links a button to no page)."""
+        project = temp_dir(self) / "Icons.ddp"
+        project.write_text(ICON_PROJECT)
+        with mock.patch.object(build, "_options", return_value=bytes(records.OPTIONS_BYTES)):
+            return compile_project(project)
+
+    def test_upload_needs_a_unit(self) -> None:
+        self.assertIsNone(self.project()["upload"])
+        self.assertEqual(self.upload(self.project()["version"])[0], 404)
+        self.assertEqual(self.upload_status()["target"], None)
+
+    def test_upload_sends_the_saved_project(self) -> None:
+        units = self.give_uploader()
+        data = self.project()
+        self.assertEqual(data["upload"], "a simulated MRC88")
+        self.assertEqual(self.request("POST", ui.UPLOAD_PATH, None, body=b"{}")[0], 403)
+        self.assertEqual(self.upload("old")[0], 409)  # edits the page hasn't saved never go out
+        self.assertEqual((self.upload_status()["state"], units), ("idle", []))
+        with self.assertLogs("mrc88", "INFO"), mock.patch.object(ui, "compile_project", return_value=self.buildable()):
+            status, body = self.upload(data["version"])
+            self.assertEqual((status, body["state"]), (202, "running"))
+            self.server.uploader.wait(30)
+        result = self.upload_status()
+        self.assertEqual((result["state"], result["error"], len(units)), ("verified", None, 1), result)
+        self.assertIn("Stage 2/2: project tables", result["log"])
+        self.assertIn("Upload verified: the unit's checksums match the compiled project.", result["log"])
+
+    def test_upload_one_at_a_time(self) -> None:
+        gate = threading.Event()
+
+        def open_when_let(units: list[SimulatedMrc88] = []) -> SimulatedPort:  # noqa: B006
+            gate.wait(10)
+            units.append(SimulatedMrc88())
+            return SimulatedPort(units[-1])
+
+        self.give_uploader(open_when_let)
+        version = self.project()["version"]
+        with mock.patch.object(ui, "compile_project", return_value=self.buildable()):
+            self.assertEqual(self.upload(version)[0], 202)
+            self.assertEqual(self.upload(version), (409, {"error": "an upload is already running"}))
+            gate.set()
+            self.server.uploader.wait(30)
+        self.assertEqual(self.upload_status()["state"], "verified")
+
+    def test_upload_reports_what_stopped_it(self) -> None:
+        units = self.give_uploader()
+        version = self.project()["version"]
+        # This test's project is one the builder refuses, so it is never sent.
+        status, body = self.upload(version)
+        self.assertEqual((status, body), (422, {"error": "not sent: zone 1: universal button 42 links to no page"}))
+        self.assertEqual(units, [])  # the unit was never opened
+        compiled = mock.patch.object(ui, "compile_project", return_value=self.buildable())
+        compiled.start()
+        self.addCleanup(compiled.stop)
+
+        def no_device() -> SimulatedPort:
+            raise FileNotFoundError("/dev/cu.gone")
+
+        self.give_uploader(no_device)
+        self.assertEqual(self.upload(version)[0], 202)
+        self.server.uploader.wait(30)
+        result = self.upload_status()
+        self.assertEqual((result["state"], result["error"]), ("failed", "/dev/cu.gone"))
+        self.give_uploader()
+        with mock.patch.object(ui, "send_project", return_value=False):
+            self.assertEqual(self.upload(version)[0], 202)
+            self.server.uploader.wait(30)
+        self.assertEqual(self.upload_status()["state"], "mismatch")
 
     def preview(self, data: dict, **changes: object) -> tuple[int, dict]:
         edits = {key: data[key] for key in ui.EDITED_KEYS} | {"version": data["version"]} | changes

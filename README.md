@@ -170,7 +170,7 @@ byte-level wire log.
 | `show PROJECT` | Summarize a `.ddp` file |
 | `export PROJECT --out DIR` | Write a `.ddp`'s editable settings as `DIR/project.toml`, with its source icons as PNGs |
 | `apply TOML --out FILE` | Apply a `project.toml` to its base `.ddp` and write the result |
-| `ui TOML [--http-port N] [--no-browser]` | Edit a `project.toml` in the browser: button press and hold lists, commands, zones and links, source icons |
+| `ui TOML [--http-port N] [--no-browser] [--port DEV \| --dry-run]` | Edit a `project.toml` in the browser: button press and hold lists, commands, zones and links, source icons. With `--port` (or `--dry-run`), its Upload sends the saved project to the unit |
 
 ### Firmware files
 

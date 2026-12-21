@@ -124,17 +124,21 @@ td details summary { cursor: pointer; }
 #icon-grid div.lit { background: #111; }
 .tools { display: flex; gap: 8px; }
 
-#review { width: min(900px, 90vw); padding: 20px; color: var(--text); background: var(--card);
+dialog { width: min(900px, 90vw); padding: 20px; color: var(--text); background: var(--card);
   border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 40px rgb(0 0 0 / 0.3); }
-#review::backdrop { background: rgb(0 0 0 / 0.35); }
-#review h2 { margin-top: 0; }
+dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+dialog h2 { margin-top: 0; }
 #review-diff { max-height: 60vh; overflow: auto; margin: 12px 0; padding: 10px 0; font-size: 12px; line-height: 1.5;
   background: var(--page); border: 1px solid var(--line); border-radius: calc(var(--radius) - 3px); }
 #review-diff span { display: block; min-height: 1.5em; padding: 0 12px; white-space: pre; }
 #review-diff .add { background: rgb(46 139 87 / 0.18); }
 #review-diff .del { background: rgb(187 51 51 / 0.16); }
 #review-diff .hunk { color: var(--muted); }
-#review .actions { display: flex; justify-content: flex-end; gap: 8px; }
+dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
+#upload-log { max-height: 50vh; overflow: auto; margin: 12px 0; padding: 10px 12px; font-size: 12px; line-height: 1.5;
+  background: var(--page); border: 1px solid var(--line); border-radius: calc(var(--radius) - 3px); }
+#upload-result.ok { color: var(--accent); font-weight: 600; }
+#upload-result.error { color: var(--danger); font-weight: 600; }
 
 /* Tablets and narrow windows: the selected button's panel goes under the pages and keypad, and the
    icon list above the grid. */

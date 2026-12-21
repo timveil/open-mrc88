@@ -74,6 +74,7 @@ function changed() {
   const marked = document.querySelectorAll("[aria-invalid=true]").length;
   const found = state.data === null ? [] : problems();
   document.getElementById("save").disabled = !dirty || marked > 0 || found.length > 0;
+  showUploadButton(dirty);
   document.getElementById("undo").disabled = !undoState.past.length;
   document.getElementById("redo").disabled = !undoState.future.length;
   setStatus(found.length ? found[0] : marked ? "Fix the marked fields to save" : dirty ? "Unsaved changes" : "");
@@ -255,6 +256,81 @@ async function review() {
   setStatus("Unsaved changes");
   document.getElementById("review").showModal();
   document.getElementById("review-save").focus();
+}
+
+// --- upload --------------------------------------------------------------------------------
+
+const UPLOAD_POLL_MS = 500;
+
+// Upload sends project.toml as saved, so it waits for unsaved edits to be saved or reverted.
+function showUploadButton(dirty) {
+  const upload = document.getElementById("upload");
+  const target = state.data?.upload;
+  upload.disabled = !target || dirty;
+  upload.title = !target ? "Start mrc88 ui with --port DEVICE (or --dry-run) to upload from here"
+    : dirty ? "Save first: Upload sends project.toml as saved" : `Send the saved project to ${target}`;
+}
+
+function openUpload() {
+  if (document.getElementById("upload").disabled) return;
+  const dialog = document.getElementById("upload-dialog");
+  document.getElementById("upload-what").textContent =
+    `Replace the project in the MRC88 on ${state.data.upload} with ${state.data.name}, as saved in project.toml.`;
+  showUploadStep("confirm");
+  dialog.showModal();
+  document.getElementById("upload-cancel").focus();
+}
+
+// confirm: asking; running: sending, the dialog can't be closed; done: the result, and Close.
+function showUploadStep(step, result = null) {
+  const confirm = document.getElementById("upload-confirm");
+  const cancel = document.getElementById("upload-cancel");
+  const message = document.getElementById("upload-result");
+  confirm.hidden = step !== "confirm";
+  confirm.disabled = false;
+  cancel.disabled = step === "running";
+  cancel.textContent = step === "done" ? "Close" : "Cancel";
+  document.getElementById("upload-note").hidden = step !== "confirm";
+  const log = document.getElementById("upload-log");
+  if (step === "confirm") log.textContent = "";
+  log.hidden = !log.textContent;
+  message.className = result?.ok === true ? "ok" : result?.ok === false ? "error" : "";
+  message.textContent = result?.text ?? (step === "running" ? "Sending..." : "");
+}
+
+const UPLOAD_RESULTS = {
+  verified: { ok: true, text: "Uploaded. The unit's checksums match the compiled project." },
+  mismatch: { ok: false, text: "Sent, but the unit's checksums don't match the project. Upload again, or check the log." },
+  failed: { ok: false, text: "The upload stopped. The unit's project may be incomplete: upload again." },
+};
+
+async function startUpload() {
+  document.getElementById("upload-confirm").disabled = true;
+  const { ok, body } = await request("POST", { version: state.data.version }, "/api/project/upload");
+  if (!ok) {
+    showUploadStep("done", { ok: false, text: `Not sent: ${body.error.replace(/^not sent: /, "")}` });
+    return;
+  }
+  showUploadStep("running");
+  for (let status = body; ; ) {
+    const log = document.getElementById("upload-log");
+    log.textContent = status.log.join("\n");
+    log.hidden = !log.textContent;
+    log.scrollTop = log.scrollHeight;
+    if (status.state !== "running") {
+      const result = UPLOAD_RESULTS[status.state];
+      showUploadStep("done", status.error ? { ok: false, text: `${result.text} (${status.error})` } : result);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, UPLOAD_POLL_MS));
+    try {
+      status = (await request("GET", undefined, "/api/project/upload")).body;
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error; // fetch's network failure
+      showUploadStep("done", { ok: false, text: "Lost contact with mrc88 ui; its terminal shows how the upload ended." });
+      return;
+    }
+  }
 }
 
 function revert() {
@@ -880,6 +956,13 @@ document.addEventListener("click", (event) => {
     if (!open.contains(event.target)) open.open = false;
   }
 });
+document.getElementById("upload").onclick = openUpload;
+document.getElementById("upload-confirm").onclick = startUpload;
+document.getElementById("upload-cancel").onclick = () => document.getElementById("upload-dialog").close();
+// Escape would close the dialog mid-upload and hide its progress.
+document.getElementById("upload-dialog").oncancel = (event) => {
+  if (document.getElementById("upload-cancel").disabled) event.preventDefault();
+};
 document.getElementById("review-cancel").onclick = () => document.getElementById("review").close();
 document.getElementById("review-save").onclick = () => { document.getElementById("review").close(); save(state.reviewed); };
 document.getElementById("undo").onclick = undo;
@@ -902,7 +985,7 @@ function stepPage(by) {
 }
 
 addEventListener("keydown", (event) => {
-  if (!state.data || document.getElementById("review").open) return; // the dialog has its own keys
+  if (!state.data || document.querySelector("dialog[open]")) return; // a dialog has its own keys
   const command = event.metaKey || event.ctrlKey;
   const key = event.key.toLowerCase();
   if (command && key === "s") {

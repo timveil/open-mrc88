@@ -21,6 +21,7 @@
     <button type="button" id="redo" title="Redo (Ctrl+Shift+Z, Ctrl+Y or ⌘⇧Z)" disabled>Redo</button>
     <button type="button" id="revert" title="Discard unsaved edits and read project.toml again">Revert</button>
     <button type="button" id="save" class="primary" title="Save (Ctrl+S or ⌘S)" disabled>Save</button>
+    <button type="button" id="upload" disabled>Upload</button>
   </div>
   <nav>
     <button type="button" data-tab="keypad" class="current">Keypad</button>
@@ -40,6 +41,18 @@
   <div class="actions">
     <button type="button" id="review-cancel">Keep editing</button>
     <button type="button" id="review-save" class="primary">Save</button>
+  </div>
+</dialog>
+<dialog id="upload-dialog" aria-labelledby="upload-title">
+  <h2 id="upload-title">Upload to the unit</h2>
+  <p id="upload-what"></p>
+  <p id="upload-note" class="hint">This replaces the project in the unit, which can't be undone from here. To keep a
+    copy of the one there now, run <code>mrc88 backup</code> first.</p>
+  <p id="upload-result" role="status"></p>
+  <pre id="upload-log" hidden></pre>
+  <div class="actions">
+    <button type="button" id="upload-cancel">Cancel</button>
+    <button type="button" id="upload-confirm" class="danger">Replace the unit's project</button>
   </div>
 </dialog>
 <main>
