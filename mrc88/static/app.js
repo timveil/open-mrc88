@@ -397,6 +397,42 @@ function showCommands() {
   const rows = Object.entries(state.data.commands).map(([name, command]) => commandRow(name, command));
   document.querySelector("#commands tbody").replaceChildren(...rows);
   showCommandUses();
+  filterCommands();
+}
+
+// Hides the rows that don't match the filter box: any word of it, in the command's name, Dragon
+// name, type, device or route.
+function filterCommands() {
+  const words = document.getElementById("command-filter").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = [...document.querySelectorAll("#commands tbody tr")];
+  let shown = 0;
+  for (const row of rows) {
+    const command = state.data.commands[row.dataset.command];
+    const text = [row.dataset.command, command.name, KIND_NAMES[command.kind] ?? command.kind, command.device,
+      command.route].filter(Boolean).join(" ").toLowerCase();
+    row.hidden = !words.every((word) => text.includes(word));
+    if (!row.hidden) shown++;
+  }
+  document.getElementById("command-count").textContent =
+    words.length ? `${shown} of ${rows.length} commands` : `${rows.length} commands`;
+}
+
+// The buttons that run a command, with the page each is first shown on.
+function usedBy(name) {
+  return Object.entries(state.data.buttons).flatMap(([id, pressed]) => {
+    const kinds = ["press", "hold"].filter((kind) => pressed[kind].includes(name));
+    if (!kinds.length) return [];
+    const page = state.data.pages.find((p) => p.buttons.some((b) => String(b) === id));
+    return [{ id, pressed, kinds, page }];
+  });
+}
+
+function showOnKeypad(page, id) {
+  document.querySelector("nav [data-tab=keypad]").click();
+  state.zone = page.zone;
+  state.page = page.id;
+  state.button = page.buttons.find((b) => String(b) === id);
+  showZoneChoices();
 }
 
 function commandRow(name, command) {
@@ -433,7 +469,32 @@ function showCommandUses() {
   if (!state.data) return;
   const counts = uses();
   for (const row of document.querySelectorAll("#commands tbody tr")) {
-    row.cells[8].textContent = String(counts[row.dataset.command] ?? 0);
+    const name = row.dataset.command;
+    const cell = row.cells[8];
+    const open = cell.querySelector("details")?.open ?? false;
+    if (!counts[name]) {
+      cell.textContent = "0";
+      continue;
+    }
+    const list = el("ul", { class: "used-by" });
+    for (const { id, pressed, kinds, page } of usedBy(name)) {
+      const label = `${state.data.keys[pressed.key]} · ${kinds.join(" and ")}`;
+      const item = el("li");
+      if (page) {
+        item.append(button(label, () => showOnKeypad(page, id), `Button ${id}: show it on ${page.title}`));
+      } else {
+        item.textContent = `${label}, on no page`;
+      }
+      list.append(item);
+    }
+    const details = el("details", { class: "uses" });
+    details.open = open;
+    details.ontoggle = () => {
+      if (!details.open) return;
+      for (const other of document.querySelectorAll("details.uses[open]")) if (other !== details) other.open = false;
+    };
+    details.append(el("summary", { title: "The buttons that run it" }, String(counts[name])), list);
+    cell.replaceChildren(details);
   }
 }
 
@@ -650,6 +711,12 @@ for (const tab of document.querySelectorAll("nav [data-tab]")) {
   };
 }
 document.getElementById("save").onclick = review;
+document.getElementById("command-filter").oninput = filterCommands;
+document.addEventListener("click", (event) => {
+  for (const open of document.querySelectorAll("details.uses[open]")) {
+    if (!open.contains(event.target)) open.open = false;
+  }
+});
 document.getElementById("review-cancel").onclick = () => document.getElementById("review").close();
 document.getElementById("review-save").onclick = () => { document.getElementById("review").close(); save(); };
 document.getElementById("undo").onclick = undo;
@@ -684,6 +751,9 @@ addEventListener("keydown", (event) => {
   } else if (command && key === "z") {
     event.preventDefault();
     undo();
+  } else if (event.key === "/" && !command && !typing(event.target) && !document.getElementById("commands").hidden) {
+    event.preventDefault();
+    document.getElementById("command-filter").focus();
   } else if (!command && !event.altKey && !typing(event.target) && !document.getElementById("keypad").hidden
              && (event.key === "[" || event.key === "]")) {
     stepPage(event.key === "[" ? -1 : 1);

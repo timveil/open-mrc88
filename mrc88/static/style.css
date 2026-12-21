@@ -80,6 +80,17 @@ th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line
 th { background: var(--subtle); position: sticky; top: 0; }
 td input[type=text] { width: 100%; min-width: 60px; }
 td input[type=number] { width: 52px; }
+.filter { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.filter input { width: min(420px, 100%); }
+td details { position: relative; }
+.used-by { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; max-height: 260px; overflow: auto;
+  list-style: none; margin: 0; padding: 6px; background: var(--card); border: 1px solid var(--line);
+  border-radius: calc(var(--radius) - 3px); box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); }
+.used-by li { margin: 2px 0; white-space: nowrap; }
+td code { white-space: nowrap; }
+.used-by button { min-height: 0; padding: 2px 6px; border: none; background: none; color: var(--accent);
+  text-align: left; text-decoration: underline; }
+td details summary { cursor: pointer; }
 .add { display: flex; gap: 6px; margin: 4px 0 12px; }
 .add input { flex: 1; }
 #zone-table { width: auto; min-width: 480px; }
