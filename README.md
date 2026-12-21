@@ -107,6 +107,7 @@ PORT, such as a Raspberry Pi, and phones on the home network open it. See
 </p>
 
 Both screenshots show a demo project running against the built-in simulator (`--dry-run`).
+`python3 tools/screenshots.py docs/images` retakes them (it needs Chrome).
 
 ## Requirements
 
@@ -234,6 +235,7 @@ tests/            unit tests (python3 -m unittest discover tests)
 docs/             protocol and table-format notes, with evidence markers
 tools/re/         reverse-engineering scripts (Ghidra exports, installer unpacking, table comparison)
 tools/hc11/       source of the RAM program `verify` runs on the unit
+tools/screenshots.py  retakes the README's screenshots of the editor and the remote
 tools/harness/    arm64 Docker image that runs Dragon under Wine to capture reference tables
 ```
 
