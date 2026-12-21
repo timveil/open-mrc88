@@ -50,15 +50,14 @@ REMOTE_SOURCES = 4
 # Zone -> state the remote shows: on, source, volume, mute. The rest stay off.
 REMOTE_STATE = {1: (1, 22, False), 2: (1, 18, False), 4: (3, 14, True), 5: (2, 26, False)}
 
-# The editor: the file line to show instead of the temporary path, and which page and key to select.
-EDITOR_FILES = "my-house/project.toml (base my-house.ddp)"
-EDITOR_SCRIPT = f"""
-document.getElementById("files").textContent = {json.dumps(EDITOR_FILES)};
+# The editor: which page and key to select. (Its file line shows only file names, so the
+# temporary folder the demo project lives in never appears.)
+EDITOR_SCRIPT = """
 document.querySelectorAll("#page-list li")[1].click();
 const key = [...document.querySelectorAll("#keypad-face .key")]
   .find((shape) => shape.querySelector("title").textContent.startsWith("POWER"));
 if (!key) throw new Error("no POWER key on the page");
-key.dispatchEvent(new MouseEvent("click", {{bubbles: true}}));
+key.dispatchEvent(new MouseEvent("click", {bubbles: true}));
 """
 
 

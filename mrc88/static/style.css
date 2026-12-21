@@ -117,9 +117,10 @@ td details summary { cursor: pointer; }
 #icon-list li { display: flex; gap: 10px; align-items: center; padding: 6px; }
 #icon-list img { width: 93px; height: 27px; image-rendering: pixelated; background: var(--lcd);
   border: 1px solid #999; }
-#icon-grid { display: grid; grid-template-columns: repeat(31, 18px); grid-auto-rows: 18px; gap: 1px;
-  background: #999; border: 1px solid #999; width: max-content; user-select: none; touch-action: none; }
-#icon-grid div { background: var(--lcd); cursor: crosshair; }
+/* 31 square cells, 18px each at most, shrinking to fit a narrow window. */
+#icon-grid { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 1px; width: 100%;
+  max-width: 590px; background: #999; border: 1px solid #999; user-select: none; touch-action: none; }
+#icon-grid div { aspect-ratio: 1; background: var(--lcd); cursor: crosshair; }
 #icon-grid div.lit { background: #111; }
 .tools { display: flex; gap: 8px; }
 
@@ -134,3 +135,38 @@ td details summary { cursor: pointer; }
 #review-diff .del { background: rgb(187 51 51 / 0.16); }
 #review-diff .hunk { color: var(--muted); }
 #review .actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Tablets and narrow windows: the selected button's panel goes under the pages and keypad, and the
+   icon list above the grid. */
+@media (max-width: 1100px) {
+  #keypad { grid-template-columns: 200px minmax(0, 1fr); }
+  #keypad .detail { grid-column: 1 / -1; }
+  .icon-editor { grid-template-columns: minmax(0, 1fr); }
+  #icon-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px; }
+}
+
+/* Portrait tablets: the commands table is too wide, so each command becomes a card of labelled fields. */
+@media (max-width: 900px) {
+  #commands thead { display: none; }
+  #commands tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px;
+    padding: 12px 0; border-bottom: 1px solid var(--line); }
+  #commands td { display: block; padding: 0; border: none; }
+  #commands td:empty { display: none; }
+  #commands td:first-child { grid-column: 1 / -2; align-self: center; }
+  #commands td:last-child { grid-row: 1; grid-column: -2 / -1; justify-self: end; }
+  #commands td select { width: 100%; }
+  #commands td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px;
+    color: var(--muted); font-size: 12px; font-weight: 600; }
+  #commands td:first-child::before { content: none; }
+  #commands td input[type=number] { width: 100%; }
+}
+
+/* Touch screens: controls and list rows at least 44px tall, the usual size for a fingertip. */
+@media (pointer: coarse) {
+  :root { --control-size: 44px; --font-size: 15px; }
+  nav button[data-tab] { min-height: 44px; }
+  #page-list li, #icon-list li { padding: 10px 8px; }
+  input[type=checkbox] { width: 24px; height: 24px; }
+  td details summary { padding: 10px 4px; }
+  .used-by button { padding: 10px 8px; }
+}
