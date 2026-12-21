@@ -178,10 +178,10 @@ function showKeypad() {
   const face = document.getElementById("keypad-face");
   const page = state.data.pages.find((p) => p.id === state.page);
   document.getElementById("page-title").textContent = page ? `Page ${page.id}: ${page.title}` : "";
-  face.replaceChildren(svg("rect", { x: 40, y: 20, width: 360, height: 340, rx: 10, fill: "#eeeeee" }));
+  face.replaceChildren(svg("rect", { x: 40, y: 20, width: 360, height: 340, rx: 10, class: "keypad-body" }));
   if (page) {
     const byKey = pageButtons(page);
-    face.append(svg("rect", { x: 108, y: 68, width: 224, height: 94, rx: 3, fill: "#c8d6b9" }));
+    face.append(svg("rect", { x: 108, y: 68, width: 224, height: 94, rx: 3, class: "lcd" }));
     drawIcons(face);
     for (const key of [...Object.keys(KEY_SHAPES).map(Number), POWER]) drawKey(face, key, byKey[key]);
   }
@@ -278,9 +278,25 @@ function describe(command) {
   return [command.name, command.device ? `on ${command.device}` : "", details(command)].filter(Boolean).join(", ");
 }
 
+// What the Type column says for each project.toml `kind`.
+const KIND_NAMES = { amp: "Xantech", ir: "IR", "ir library": "IR (library)", rs232: "Serial", delay: "Delay" };
+
+// One command field in words; the fields the editor shows as inputs never reach here.
+function fieldText(key, value) {
+  const text = Array.isArray(value) ? value.join(" ") : value;
+  switch (key) {
+    case "amp": return `command ${text}`;
+    case "codes": return `${text} IR code${value === 1 ? "" : "s"}`;
+    case "page": return `goes to page ${text}`;
+    case "conditions": return `${text} routing condition${value === 1 ? "" : "s"}`;
+    case "delay_ms": return `delay ${text} ms`;
+    default: return `${key} ${text}`;
+  }
+}
+
 function details(command, skip = ["kind", "name", "device", "like"]) {
   return Object.entries(command).filter(([key]) => !skip.includes(key))
-    .map(([key, value]) => `${key} ${Array.isArray(value) ? value.join(" ") : value}`).join("; ");
+    .map(([key, value]) => fieldText(key, value)).join("; ");
 }
 
 // --- commands ----------------------------------------------------------------------------
@@ -307,7 +323,7 @@ function commandRow(name, command) {
   const cells = Array.from({ length: 10 }, () => el("td"));
   cells[0].append(el("code", {}, name));
   if (command.like) cells[0].append(el("div", { class: "hint" }, `copy of ${command.like}`));
-  cells[1].textContent = command.kind;
+  cells[1].textContent = KIND_NAMES[command.kind] ?? command.kind;
   cells[2].append(textField(command, "name"));
   if ("route" in command) {
     const select = el("select", { "aria-label": "Route" });
@@ -321,7 +337,9 @@ function commandRow(name, command) {
   cells[6].append(numberField(command, "repeat", name));
   if ("delay_ms" in command) cells[7].append("delay ", numberField(command, "delay_ms", name), " ms ");
   if ("port" in command) cells[7].append("port ", numberField(command, "port", name), " ");
-  cells[7].append(details(command, ["kind", "name", "like", "route", "outputs", "params", "repeat", "delay_ms", "port"]));
+  const fixed = [command.device, details(command, ["kind", "name", "device", "like", "route", "outputs", "params", "repeat", "delay_ms", "port"])];
+  cells[7].append(el("span", { class: "fixed", title: "From the base project; can't be changed here" },
+    fixed.filter(Boolean).join("; ")));
   cells[9].append(button("Copy", () => copyCommand(name), "Make a copy to change for some buttons only"));
   if (command.like) {
     cells[9].append(button("Delete", () => deleteCommand(name), "Delete this copy (only when no button uses it)"));

@@ -41,11 +41,12 @@ DEFAULT_TOKEN_FILE = Path.home() / ".config" / "mrc88" / "remote-token"
 TOKEN_HEADER = "X-MRC88-Token"
 MAX_BODY = 4096
 POLL_SECONDS = 2  # how often the page asks for state
-STATIC_DIR = Path(__file__).parent / "static" / "remote"
+STATIC_DIR = Path(__file__).parent / "static"
 STATIC = {
-    "/": ("index.html", "text/html; charset=utf-8"),
-    "/remote.js": ("remote.js", "text/javascript; charset=utf-8"),
-    "/remote.css": ("remote.css", "text/css; charset=utf-8"),
+    "/": ("remote/index.html", "text/html; charset=utf-8"),
+    "/remote.js": ("remote/remote.js", "text/javascript; charset=utf-8"),
+    "/remote.css": ("remote/remote.css", "text/css; charset=utf-8"),
+    "/common.css": ("common.css", "text/css; charset=utf-8"),  # shared with `mrc88 ui`
 }
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",

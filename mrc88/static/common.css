@@ -1,0 +1,75 @@
+/* The look both web UIs share (`mrc88 ui` and `mrc88 remote`): colours, type, controls and the
+   error banner, in light and dark. Each UI's own stylesheet holds only its layout, and sets
+   --control-size and --font-size for its density. */
+:root {
+  color-scheme: light dark;
+  --accent: #1f6f8b;
+  --on: #2e8b57;
+  --danger: #b33;
+  --text: #222;
+  --muted: #666;
+  --page: #f2f3f5;
+  --card: #fff;
+  --line: #d3d6da;
+  --subtle: #eceef1; /* hover, table headings, code */
+  --error-text: #611;
+  --error-bg: #fdecea;
+  --error-line: #f5c2bd;
+  --radius: 8px;
+  --control-size: 36px;
+  --font-size: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: var(--font-size);
+  color: var(--text);
+  background: var(--page);
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #2d84a3;
+    --text: #e8e8e8;
+    --muted: #a3a7ad;
+    --page: #151719;
+    --card: #24272b;
+    --line: #3b3f45;
+    --subtle: #2f3338;
+    --error-text: #f6c9c3;
+    --error-bg: #3b1f1c;
+    --error-line: #6b302a;
+  }
+}
+
+body { margin: 0; }
+[hidden] { display: none !important; } /* else a rule that sets display wins */
+
+button, input, select { font: inherit; color: inherit; }
+button {
+  min-width: var(--control-size); min-height: var(--control-size); padding: 0 calc(var(--control-size) / 2.6);
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--subtle); }
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary, button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+button.primary:hover:not(:disabled), button[aria-pressed="true"]:hover:not(:disabled),
+button.danger:hover:not(:disabled) { filter: brightness(1.1); }
+
+input:not([type=range]), select {
+  box-sizing: border-box; min-height: calc(var(--control-size) - 6px); padding: 0 6px;
+  border: 1px solid var(--line); border-radius: calc(var(--radius) - 3px); background: var(--card);
+}
+input[type=range] { accent-color: var(--accent); }
+input.invalid { border-color: var(--danger); background: var(--error-bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.error {
+  padding: 10px 12px; color: var(--error-text); background: var(--error-bg);
+  border: 1px solid var(--error-line); border-radius: var(--radius);
+}
+.hint { color: var(--muted); }
+code { font-size: 0.9em; background: var(--subtle); padding: 1px 4px; border-radius: 4px; }
+
+[aria-busy="true"] { animation: working 0.8s ease-in-out infinite alternate; }
+@keyframes working { to { opacity: 0.45; } }
