@@ -32,6 +32,16 @@
 <p id="error" class="error" hidden></p>
 <details id="changes" hidden><summary></summary><ul></ul></details>
 <datalist id="command-names"></datalist>
+<dialog id="review" aria-labelledby="review-title">
+  <h2 id="review-title">Review changes</h2>
+  <p class="hint">What saving writes to project.toml. Nothing reaches the unit until you upload.</p>
+  <p id="review-icons" class="hint"></p>
+  <pre id="review-diff"></pre>
+  <div class="actions">
+    <button type="button" id="review-cancel">Keep editing</button>
+    <button type="button" id="review-save" class="primary">Save</button>
+  </div>
+</dialog>
 <main>
   <section id="keypad">
     <div class="pages">
