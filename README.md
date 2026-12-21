@@ -106,7 +106,8 @@ PORT, such as a Raspberry Pi, and phones on the home network open it. See
   <img src="docs/images/phone-remote.png" alt="The phone remote: a card per zone with power, source icons, a volume slider and mute" width="300">
 </p>
 
-Both screenshots show a demo project running against the built-in simulator (`--dry-run`).
+Both screenshots show a demo project; the remote is running against the built-in simulator
+(`--dry-run`).
 `python3 tools/screenshots.py docs/images` retakes them (it needs Chrome).
 
 ## Requirements
