@@ -198,13 +198,14 @@ function drawKey(face, key, id) {
   let label;
   if (key === POWER) {
     shape = svg("circle", { cx: 75, cy: 115, r: 14, class: classes });
-    label = svg("text", { x: 75, y: 117.5 });
+    // The power symbol, not the word: "POWER" doesn't fit inside the round key.
+    label = svg("path", { d: "M78.86 110.4 A6 6 0 1 1 71.14 110.4 M75 107.5 V114", class: "power-icon" });
   } else {
     const [x, y, w, h] = KEY_SHAPES[key];
     shape = svg("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: Math.min(h / 2, 10), class: classes });
     label = svg("text", { x, y: y + 2.5 });
   }
-  label.textContent = key >= 3 && key <= 10 ? "" : state.data.keys[key];
+  if (key !== POWER) label.textContent = key >= 3 && key <= 10 ? "" : state.data.keys[key];
   const title = svg("title");
   title.textContent = `${state.data.keys[key]}${id ? ` (button ${id})` : ": no button on this page"}`;
   shape.append(title);

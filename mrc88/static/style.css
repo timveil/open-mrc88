@@ -56,6 +56,7 @@ main { padding: 0 20px 20px; }
 .face text { font-size: 7px; font-weight: 700; text-anchor: middle; pointer-events: none; fill: var(--key-text); }
 .keypad-body { fill: var(--keypad); stroke: var(--line); }
 .lcd { fill: var(--lcd); }
+.power-icon { fill: none; stroke: var(--key-text); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
 .key { cursor: pointer; stroke: var(--key-line); stroke-width: 0.6; }
 .key.programmed { fill: var(--key); }
 .key.empty { fill: var(--key-empty); }
