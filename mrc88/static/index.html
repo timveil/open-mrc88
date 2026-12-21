@@ -60,6 +60,11 @@
     <p class="hint">Every command the buttons use. Editing one changes it on every button that uses
       it; to change it on one button only, copy it and use the copy there. Lists of numbers are
       separated by spaces.</p>
+    <div class="filter">
+      <input type="search" id="command-filter" placeholder="Filter by name, command, type, device or route"
+        aria-label="Filter commands" title="Filter (/)">
+      <span id="command-count" class="hint"></span>
+    </div>
     <table><thead><tr>
       <th title="The command's name in project.toml">Name</th>
       <th title="Xantech: one of the MRC88's own commands. IR: an infrared code sent to a device. Serial: a string sent on a serial port. Delay: a pause">Type</th>
