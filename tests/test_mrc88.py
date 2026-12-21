@@ -1648,7 +1648,8 @@ class UiTest(unittest.TestCase):
 
     def test_preview_shows_the_change_and_writes_nothing(self) -> None:
         toml = self.folder / "project.toml"
-        before = toml.read_bytes()
+        png = self.folder / "icons" / "50.png"
+        before, png_before = toml.read_bytes(), png.read_bytes()
         data = self.project()
         status, preview = self.preview(data)
         self.assertEqual((status, preview), (200, {"diff": "", "icons": []}))
@@ -1658,7 +1659,7 @@ class UiTest(unittest.TestCase):
         self.assertIn('+30 = { press = ["toggle-mute"]', preview["diff"])
         self.assertIn("-30 = { press = [], hold = [] }", preview["diff"])
         self.assertEqual(preview["icons"], ["icons/50.png"])
-        self.assertEqual(toml.read_bytes(), before)
+        self.assertEqual((toml.read_bytes(), png.read_bytes()), (before, png_before))
         self.assertEqual(self.preview(data, version="old")[0], 409)
         self.assertEqual(self.preview(data, links="no")[0], 422)
         self.assertEqual(self.request("POST", ui.PREVIEW_PATH, None, body=b"{}")[0], 403)

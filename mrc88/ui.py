@@ -253,7 +253,8 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if path == PREVIEW_PATH:
             try:
-                preview = preview_save(self.server.project, edits)
+                with self.server.saving:  # a save between the checks and the diff would skew it
+                    preview = preview_save(self.server.project, edits)
             except SaveConflictError as exc:
                 self._send_error(HTTPStatus.CONFLICT, str(exc))
             except (ProjectFileError, DdpError, OSError, UnicodeDecodeError) as exc:
