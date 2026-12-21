@@ -346,7 +346,8 @@ def do_ui(args: argparse.Namespace) -> int:
 
 def wait_for_upload(uploader: Uploader | None) -> None:
     """Stopping mid-upload would leave the unit with part of a project, so let it finish."""
-    if uploader is None or not uploader.running():
+    # A request already being handled could start one after this, so stop new starts first.
+    if uploader is None or not uploader.stop():
         return
     log.warning("Waiting for the upload to finish; Ctrl-C again stops it now and may leave the unit "
                 "with part of a project.")

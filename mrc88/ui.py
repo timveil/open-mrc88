@@ -102,6 +102,7 @@ class Uploader:
         self._lines: list[str] = []
         self._error: str | None = None
         self._thread: threading.Thread | None = None
+        self.stopping = False
 
     def status(self) -> dict[str, object]:
         with self._lock:
@@ -109,9 +110,10 @@ class Uploader:
 
     def start(self, compiled: CompiledProject, compile_log: list[str]) -> dict[str, object] | None:
         """Start sending `compiled`, its log starting with what compiling it logged, and return the
-        status as it starts; None, and nothing started, if an upload is already running."""
+        status as it starts; None, and nothing started, if an upload is already running or
+        `mrc88 ui` is stopping."""
         with self._lock:
-            if self._state == "running":
+            if self._state == "running" or self.stopping:
                 return None
             self._state, self._lines, self._error = "running", list(compile_log), None
             started = {"target": self.target, "state": self._state, "log": list(self._lines), "error": None}
@@ -124,8 +126,10 @@ class Uploader:
         if self._thread is not None:
             self._thread.join(timeout)
 
-    def running(self) -> bool:
+    def stop(self) -> bool:
+        """Refuse new uploads from now on; True if one is still running, to wait for."""
         with self._lock:
+            self.stopping = True
             return self._state == "running"
 
     def _run(self, compiled: CompiledProject) -> None:
@@ -400,7 +404,8 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             started = uploader.start(compiled, compile_log)
         if started is None:
-            self._send_error(HTTPStatus.CONFLICT, "an upload is already running")
+            self._send_error(HTTPStatus.CONFLICT,
+                             "mrc88 ui is stopping" if uploader.stopping else "an upload is already running")
             return
         log.info("Uploading %s to %s", self.server.project, uploader.target)
         self._send_json(HTTPStatus.ACCEPTED, started)

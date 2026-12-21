@@ -1704,6 +1704,8 @@ class UiTest(unittest.TestCase):
             self.assertEqual(self.upload(version), (409, {"error": "an upload is already running"}))
             gate.set()
             self.server.uploader.wait(30)
+            self.assertFalse(self.server.uploader.stop())
+            self.assertEqual(self.upload(version), (409, {"error": "mrc88 ui is stopping"}))
         self.assertEqual(self.upload_status()["state"], "verified")
 
     def test_upload_reports_what_stopped_it(self) -> None:
@@ -1745,6 +1747,8 @@ class UiTest(unittest.TestCase):
             with self.assertLogs("mrc88", "WARNING"):
                 cli.wait_for_upload(uploader)
             self.assertEqual(uploader.status()["state"], "verified")
+            self.assertIsNone(uploader.start(self.buildable(), []))  # nothing new starts once stopping
+            uploader = ui.Uploader("a simulated MRC88", lambda: SimulatedPort(SimulatedMrc88()))
             gate.clear()
             uploader.start(self.buildable(), [])
             with mock.patch.object(uploader, "wait", side_effect=KeyboardInterrupt), self.assertLogs("mrc88", "ERROR") as logs:
