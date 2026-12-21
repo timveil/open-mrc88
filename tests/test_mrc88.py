@@ -1735,7 +1735,8 @@ class _HangUpControlPort(SimulatedControlPort):
 
 
 class _SlowControlPort(SimulatedControlPort):
-    """Answers OK to a power or source command, but reports the old one for the next `stale` status lines."""
+    """Answers OK to a power, source or tone command, but reports the old setting for the next `stale`
+    status lines."""
 
     def __init__(self, stale: int) -> None:
         super().__init__()
@@ -1745,7 +1746,7 @@ class _SlowControlPort(SimulatedControlPort):
 
     def write(self, data: bytes) -> None:
         self.sent.append(data)
-        if re.fullmatch(rb"!\d+(?:PR|SS)\d\+", data):
+        if re.fullmatch(rb"!\d+(?:PR|SS|TR|BS|BA)\d+\+", data):
             self._late = data
             with self._ready:
                 self._out += b"OK\r"
@@ -1803,11 +1804,15 @@ class ControlTest(unittest.TestCase):
         client.set_source(2, 5)
         client.set_volume(2, 30)
         client.set_mute(2, True)
-        self.assertEqual(client.zones[2], control.ZoneState(2, True, 5, 30, True, 7, 7, 32))
+        client.set_treble(2, 9)
+        client.set_bass(2, 3)
+        client.set_balance(2, 40)
+        self.assertEqual(client.zones[2], control.ZoneState(2, True, 5, 30, True, 9, 3, 40))
         client.all_off()
         self.assertFalse(any(state.power for state in client.zones.values()))
         for call in (lambda: client.set_volume(2, 39), lambda: client.set_source(2, 9),
-                     lambda: client.set_power(9, True)):
+                     lambda: client.set_power(9, True), lambda: client.set_treble(2, 15),
+                     lambda: client.set_bass(2, -1), lambda: client.set_balance(2, 64)):
             with self.assertRaises(ValueError):
                 call()
 
@@ -1818,6 +1823,15 @@ class ControlTest(unittest.TestCase):
         client.set_power(2, True)
         self.assertTrue(client.zones[2].power)
         self.assertEqual(port.sent, [b"!2PR1+", b"?2ZS+", b"?2ZS+", b"?2ZS+"])
+
+    def test_tone_waits_for_the_zone(self) -> None:
+        port = _SlowControlPort(stale=2)
+        client, _ = self.start(port)
+        port.stale = 2
+        port.sent.clear()
+        client.set_bass(2, 11)
+        self.assertEqual(client.zones[2].bass, 11)
+        self.assertEqual(port.sent, [b"!2BS11+", b"?2ZS+", b"?2ZS+", b"?2ZS+"])
 
     def test_source_waits_for_the_zone(self) -> None:
         port = _SlowControlPort(stale=2)
@@ -1929,6 +1943,8 @@ class RemoteTest(unittest.TestCase):
         self.assertEqual([(z["zone"], z["name"]) for z in state["zones"]], [(1, "Kitchen"), (2, "Deck")])
         self.assertEqual([s["name"] for s in state["sources"]], ["Radio", "TV"])
         self.assertEqual(state["volumeMax"], control.VOLUME_MAX)
+        self.assertEqual((state["toneMax"], state["toneFlat"], state["balanceMax"], state["balanceCentre"]),
+                         (14, 7, 63, 32))
         self.assertEqual(self.request("GET", "/api/state", token="wrong")[0], 403)
         self.assertEqual(self.request("GET", "/api/state", token=None)[0], 403)
 
@@ -1938,12 +1954,17 @@ class RemoteTest(unittest.TestCase):
         deck = state["zones"][1]
         self.assertEqual((deck["power"], deck["source"], deck["volume"], deck["mute"]), (True, 3, 18, True))
         self.assertEqual(self.port.parser.zones[2]["VO"], 18)
+        status, state = self.request("POST", "/api/zones/2", {"treble": 10, "bass": 4, "balance": 20})
+        deck = state["zones"][1]
+        self.assertEqual((status, deck["treble"], deck["bass"], deck["balance"]), (200, 10, 4, 20))
+        self.assertEqual({k: self.port.parser.zones[2][k] for k in ("TR", "BS", "BA")}, {"TR": 10, "BS": 4, "BA": 20})
         status, state = self.request("POST", "/api/all-off", {})
         self.assertEqual((status, [z["power"] for z in state["zones"]]), (200, [False, False]))
 
     def test_refusals(self) -> None:
         for body in ({}, [], {"power": 1}, {"volume": "5"}, {"volume": True}, {"volume": 39},
-                     {"source": 2}, {"bass": 3}):
+                     {"source": 2}, {"loudness": 3}, {"treble": 15}, {"bass": "7"}, {"balance": 64},
+                     {"balance": False}, {"power": True, "treble": 20}):
             with self.subTest(body):
                 self.assertEqual(self.request("POST", "/api/zones/1", body)[0], 422)
         self.assertEqual(self.request("POST", "/api/zones/3", {"power": True})[0], 404)  # not on this remote

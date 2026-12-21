@@ -41,3 +41,10 @@ main { display: grid; gap: 12px; padding: 0 12px 24px; grid-template-columns: re
 @keyframes working { to { opacity: 0.45; } }
 button:active { transform: scale(0.96); }
 .unavailable { color: var(--muted); margin: 8px 0 0; }
+.tone summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+.tone[open] summary { margin-bottom: 8px; }
+.tone-row { display: grid; grid-template-columns: 4.5em auto 1fr auto 4em; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tone-name { color: var(--muted); }
+.level-slider { min-width: 0; height: 32px; accent-color: var(--accent); }
+.tone-value { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tone .flat { width: 100%; }

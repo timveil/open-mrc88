@@ -1,6 +1,6 @@
 # Phone remote
 
-`mrc88 remote` serves a page for controlling every zone from a phone: power, source, volume
+`mrc88 remote` serves a page for controlling every zone from a phone: power, source, volume, tone
 and mute, plus all off. It talks to the MRC88's rear **COM PORT** with the
 [control protocol](mrc88-control-protocol.md), so it runs on a small computer wired to that
 port, and phones reach it over the home network. Changes made at a keypad show up on the
@@ -119,5 +119,6 @@ new one, which signs out every phone.
   page shows the volume it is fading to, for up to 5 seconds, so a keypad turned down in that time
   shows late.
 - Zones 1-8 only: a second, linked unit's zones 9-16 aren't handled.
-- Treble, bass and balance are read but not shown.
+- Treble, bass and balance are under **Tone** on each zone. Which end of the balance range is left
+  isn't confirmed on a unit, so L and R may be swapped **[inferred]**.
 - Linked zones show as separate tiles; changing one's power or source updates the other.

@@ -27,7 +27,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .build import TIER2_FIRST_SOURCE_KEY
-from .control import SOURCES, VOLUME_MAX, ZONES, ControlClient, ControlError
+from .control import (
+    BALANCE_CENTRE, BALANCE_MAX, SOURCES, TONE_FLAT, TONE_MAX, VOLUME_MAX, ZONES, ControlClient, ControlError,
+)
 from .ddp import Button, Project, parse_ddp
 from .icons import LIT, pixel_rows
 from .projectfile import apply_project
@@ -52,7 +54,9 @@ SECURITY_HEADERS = {
     "Cache-Control": "no-store",
 }
 ZONE_PATH = re.compile(r"/api/zones/(\d+)")
-SETTINGS = ("power", "source", "volume", "mute")  # applied in this order
+SETTINGS = ("power", "source", "volume", "mute", "treble", "bass", "balance")  # applied in this order
+LEVELS = ("source", "volume", "treble", "bass", "balance")  # the settings that take a number
+TOPS = {"volume": VOLUME_MAX, "treble": TONE_MAX, "bass": TONE_MAX, "balance": BALANCE_MAX}  # each from 0
 
 
 class RemoteConfigError(Exception):
@@ -179,6 +183,10 @@ class RemoteServer(ThreadingHTTPServer):
             "version": self.client.version,
             "poll": POLL_SECONDS,
             "volumeMax": VOLUME_MAX,
+            "toneMax": TONE_MAX,
+            "toneFlat": TONE_FLAT,
+            "balanceMax": BALANCE_MAX,
+            "balanceCentre": BALANCE_CENTRE,
             "sources": [
                 {"source": s, "name": name, "icon": self.names.icons.get(s)}
                 for s, name in self.names.sources.items()
@@ -192,20 +200,26 @@ class RemoteServer(ThreadingHTTPServer):
     def apply(self, zone: int, changes: object) -> None:
         """Set what `changes` names, power first. Raises ValueError for a bad request."""
         if not isinstance(changes, dict) or not changes:
-            raise ValueError("send an object with power, source, volume or mute")
+            raise ValueError(f"send an object with any of {', '.join(SETTINGS)}")
         unknown = set(changes) - set(SETTINGS)
         if unknown:
             raise ValueError(f"unknown settings: {', '.join(sorted(unknown))}")
         for name in ("power", "mute"):
             if name in changes and not isinstance(changes[name], bool):
                 raise ValueError(f"{name} must be true or false")
-        for name in ("source", "volume"):
+        for name in LEVELS:
             if name in changes and (isinstance(changes[name], bool) or not isinstance(changes[name], int)):
                 raise ValueError(f"{name} must be a number")
+        # Checked before anything is sent, so a bad value can't leave half a request applied.
+        for name, top in TOPS.items():
+            if name in changes and not 0 <= changes[name] <= top:
+                raise ValueError(f"{name} must be 0-{top}")
         if "source" in changes and changes["source"] not in self.names.sources:
             raise ValueError(f"source {changes['source']} isn't one of this remote's")
         setters = {"power": self.client.set_power, "source": self.client.set_source,
-                   "volume": self.client.set_volume, "mute": self.client.set_mute}
+                   "volume": self.client.set_volume, "mute": self.client.set_mute,
+                   "treble": self.client.set_treble, "bass": self.client.set_bass,
+                   "balance": self.client.set_balance}
         with self._changing:
             for name in SETTINGS:
                 if name in changes:
