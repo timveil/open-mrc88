@@ -522,7 +522,6 @@ function showCommands() {
   const rows = Object.entries(state.data.commands).map(([name, command]) => commandRow(name, command));
   document.querySelector("#commands tbody").replaceChildren(...rows);
   showCommandUses();
-  filterCommands();
 }
 
 // Hides the rows that don't match the filter box: any word of it, in the command's name, Dragon
@@ -592,17 +591,17 @@ function commandRow(name, command) {
 
 function showCommandUses() {
   if (!state.data) return;
-  const counts = uses();
   for (const row of document.querySelectorAll("#commands tbody tr")) {
     const name = row.dataset.command;
     const cell = row.cells[8];
     const open = cell.querySelector("details")?.open ?? false;
-    if (!counts[name]) {
+    const buttons = usedBy(name); // one entry per button, however often it runs the command
+    if (!buttons.length) {
       cell.textContent = "0";
       continue;
     }
     const list = el("ul", { class: "used-by" });
-    for (const { id, pressed, kinds, page } of usedBy(name)) {
+    for (const { id, pressed, kinds, page } of buttons) {
       const label = `${state.data.keys[pressed.key]} · ${kinds.join(" and ")}`;
       const item = el("li");
       if (page) {
@@ -618,9 +617,10 @@ function showCommandUses() {
       if (!details.open) return;
       for (const other of document.querySelectorAll("details.uses[open]")) if (other !== details) other.open = false;
     };
-    details.append(el("summary", { title: "The buttons that run it" }, String(counts[name])), list);
+    details.append(el("summary", { title: "The buttons that run it" }, String(buttons.length)), list);
     cell.replaceChildren(details);
   }
+  filterCommands(); // an edit can change whether a row matches
 }
 
 function textField(target, key) {
