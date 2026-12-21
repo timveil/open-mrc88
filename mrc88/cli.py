@@ -12,8 +12,8 @@ import webbrowser
 from collections.abc import Callable
 from pathlib import Path
 
-from .build import BuildError, ProjectBuilder
-from .checksum import MACRO_TABLE_IDS, backup_crcs, describe, expected_checksums
+from .build import BuildError
+from .checksum import backup_crcs, describe
 from .control import ControlClient, ControlError, ControlPort
 from .ddp import DdpError, load_ddp, parse_ddp, summarize
 from .errors import FirmwareFileError, ProtocolError, SimulationError, UnitTypeError
@@ -26,7 +26,7 @@ from .ports import LoggedPort, Port, SerialPort
 from .projectfile import (
     ICON_DIR, ProjectFileError, apply_project, export_project, is_dragon_layout, load_project,
 )
-from .recovery import RecoveryFormatError, project_backup, unpack_recovery, write_backup
+from .recovery import RecoveryFormatError, unpack_recovery, write_backup
 from .remote import (
     DEFAULT_HTTP_PORT, DEFAULT_TOKEN_FILE, RemoteConfigError, RemoteServer, load_names, load_source_icons,
     load_token, phone_host,
@@ -34,7 +34,8 @@ from .remote import (
 from .sim_server import serve
 from .simulator import SimulatedControlPort, SimulatedMrc88, SimulatedPort, synthetic_images
 from .tables import TableError
-from .ui import UiServer
+from .ui import UiServer, Uploader
+from .upload import compile_project, log_changes, send_project
 
 log = logging.getLogger("mrc88")
 
@@ -96,6 +97,9 @@ def build_parser() -> argparse.ArgumentParser:
     ui.add_argument("project", type=Path, help="the project.toml written by export")
     ui.add_argument("--http-port", type=int, default=0, help="local port to serve on (default: any free one)")
     ui.add_argument("--no-browser", action="store_true", help="print the address instead of opening it")
+    unit = ui.add_mutually_exclusive_group()
+    unit.add_argument("--port", help="serial device the page's Upload sends the saved project to")
+    unit.add_argument("--dry-run", action="store_true", help="let Upload send to a simulated MRC88 instead")
     remote = sub.add_parser("remote", help="control the zones from a phone, through the rear COM PORT")
     line = remote.add_mutually_exclusive_group(required=True)
     line.add_argument("--port", help="serial device wired to the rear COM PORT, e.g. /dev/ttyUSB0")
@@ -284,39 +288,13 @@ def do_backup(host: Mrc88Host, args: argparse.Namespace, images: dict[str, FdlFi
 
 def do_upload(host: Mrc88Host, args: argparse.Namespace, images: dict[str, FdlFile]) -> int:
     """Compile first, so a project this port cannot build never reaches the unit."""
-    if args.project.suffix == ".toml":
-        applied = apply_project(args.project)
-        log_changes(applied.base, applied.changes)
-        ddp, name = applied.ddp, applied.base.name
-    else:
-        ddp, name = args.project.read_bytes(), args.project.name
-    tables = ProjectBuilder(parse_ddp(ddp)).build()
-    backup = project_backup(name, ddp)
-    log.info("Compiled %s: %d tables, %d bytes; backup %d bytes", name, len(tables),
-             sum(map(len, tables.values())), len(backup))
+    compiled = compile_project(args.project)
     if not args.dry_run:
         print(f"\nAbout to replace the project in the MRC88 on {args.port} with {args.project}")
         if not args.yes and input("Type 'upload' to continue: ").strip() != "upload":
             log.info("Aborted; nothing was sent.")
             return 1
-    host.upload_project(backup, tables)
-
-    expected = describe(expected_checksums({k: v for k, v in tables.items() if k in MACRO_TABLE_IDS}, backup))
-    reported = describe(host.checksums_after_upload())
-    for name, value in reported.items():
-        log.info("%-15s unit %04X, expected %04X%s", name, value, expected[name],
-                 "" if value == expected[name] else "  MISMATCH")
-    if reported != expected:
-        log.error("The unit's checksums do not match the project that was sent.")
-        return 1
-    log.info("Upload verified: the unit's checksums match the compiled project.")
-    return 0
-
-
-def log_changes(base: Path, changes: list[str]) -> None:
-    log.info("Applied to %s: %s", base, "no changes" if not changes else f"{len(changes)} changes")
-    for change in changes:
-        log.info("  %s", change)
+    return 0 if send_project(host, compiled) else 1
 
 
 def do_export(args: argparse.Namespace) -> int:
@@ -350,8 +328,10 @@ def do_apply(args: argparse.Namespace) -> int:
 
 def do_ui(args: argparse.Namespace) -> int:
     load_project(args.project)  # refuse a TOML that cannot be applied before serving it
-    server = UiServer(args.project, args.http_port)
+    server = UiServer(args.project, args.http_port, ui_uploader(args))
     log.info("Serving %s at %s (Ctrl-C to stop)", args.project, server.url)
+    if server.uploader is not None:
+        log.info("Upload sends the saved project to %s", server.uploader.target)
     if not args.no_browser:
         webbrowser.open(server.url)
     try:
@@ -361,6 +341,15 @@ def do_ui(args: argparse.Namespace) -> int:
     finally:
         server.server_close()
     return 0
+
+
+def ui_uploader(args: argparse.Namespace) -> Uploader | None:
+    """What the page's Upload sends to: the serial device given, a simulated unit, or nothing."""
+    if args.dry_run:
+        return Uploader("a simulated MRC88 (dry run)", lambda: SimulatedPort(SimulatedMrc88()))
+    if args.port:
+        return Uploader(args.port, lambda: SerialPort(args.port))
+    return None
 
 
 def do_remote(args: argparse.Namespace) -> int:

@@ -124,6 +124,15 @@ on disk since the page read it, so an edit made in a text editor meanwhile is ne
 file is replaced whole, keeping its permissions. Icons are written only inside the
 project's folder.
 
+**Upload** sends the saved `project.toml` to the unit, the same way the `upload` command does.
+It needs a unit to send to, given when the page starts: `ui ... --port /dev/cu.usbserial-XXXX`,
+or `ui ... --dry-run` to send to a simulated MRC88. Without either, the button stays off. It is
+also off while there are unsaved edits, since it sends the file as saved, and it refuses when
+the file changed on disk since the page read it. After you confirm, the project is compiled
+first; if it cannot be built, nothing is sent and the page says why. Then the page shows the
+upload's log as it runs, and whether the unit's checksums match the compiled project. One
+upload runs at a time.
+
 The server listens only on 127.0.0.1. It refuses requests addressed to any other host name,
 and it serves project data only with the random token in the address it prints, so other web
 pages open in the same browser cannot read your project. Stop it with Ctrl-C.
