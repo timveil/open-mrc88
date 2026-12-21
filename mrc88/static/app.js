@@ -24,6 +24,11 @@ const POWER = 13;
 // painting: while dragging on the icon grid, the value the drag paints (true lights pixels).
 const state = { data: null, saved: null, zone: null, page: null, button: null, icon: null, painting: null };
 
+// Undo and redo since the last load or save, as snapshots of edits(). Changes closer together
+// than UNDO_GAP_MS (typing a name, dragging across icon pixels) undo as one step.
+const UNDO_GAP_MS = 700;
+const undoState = { past: [], future: [], current: null, at: 0, restoring: false };
+
 function el(tag, attributes = {}, text = "") {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
@@ -56,10 +61,53 @@ function savedCommand(name) {
 }
 
 function changed() {
-  const dirty = state.data !== null && JSON.stringify(edits()) !== state.saved;
+  const now = state.data === null ? null : JSON.stringify(edits());
+  if (now !== null && !undoState.restoring && now !== undoState.current) {
+    if (Date.now() - undoState.at > UNDO_GAP_MS || !undoState.past.length) undoState.past.push(undoState.current);
+    undoState.future = [];
+    undoState.current = now;
+    undoState.at = Date.now();
+  }
+  const dirty = now !== null && now !== state.saved;
   document.getElementById("save").disabled = !dirty;
+  document.getElementById("undo").disabled = !undoState.past.length;
+  document.getElementById("redo").disabled = !undoState.future.length;
   setStatus(dirty ? "Unsaved changes" : "");
   for (const render of [showKeypad, showCommandUses]) render();
+}
+
+function resetHistory() {
+  Object.assign(undoState, { past: [], future: [], current: state.saved, at: 0 });
+}
+
+function undo() {
+  step(undoState.past, undoState.future);
+}
+
+function redo() {
+  step(undoState.future, undoState.past);
+}
+
+function step(from, to) {
+  if (!from.length) return;
+  to.push(undoState.current);
+  undoState.current = from.pop();
+  undoState.at = 0; // the next edit starts a new step
+  const snapshot = JSON.parse(undoState.current);
+  for (const key of EDITED) state.data[key] = snapshot[key];
+  for (const [id, icon] of Object.entries(snapshot.icons)) {
+    state.data.icons[id].pixels = icon.pixels;
+    state.data.icons[id].image = iconImage(icon.pixels);
+  }
+  undoState.restoring = true;
+  try {
+    showCommands();
+    showZones();
+    showIcons();
+    changed();
+  } finally {
+    undoState.restoring = false;
+  }
 }
 
 function setStatus(text) {
@@ -83,6 +131,7 @@ function show(data) {
   state.data = data;
   for (const icon of Object.values(data.icons)) if (icon.pixels) icon.image = iconImage(icon.pixels);
   state.saved = JSON.stringify(edits());
+  resetHistory();
   document.getElementById("project-name").textContent = data.name;
   document.title = `${data.name} · MRC88 editor`;
   document.getElementById("files").textContent = `${data.project} (base ${data.base})`;
@@ -572,6 +621,43 @@ for (const tab of document.querySelectorAll("nav [data-tab]")) {
   };
 }
 document.getElementById("save").onclick = save;
+document.getElementById("undo").onclick = undo;
+document.getElementById("redo").onclick = redo;
+
+// Shortcuts: save, undo and redo anywhere; [ and ] step through the zone's pages on the
+// Keypad tab, when no field has the focus.
+function typing(target) {
+  return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
+}
+
+function stepPage(by) {
+  const pages = state.data.pages.filter((page) => page.zone === state.zone);
+  const i = pages.findIndex((page) => page.id === state.page);
+  const next = pages[i + by];
+  if (!next) return;
+  state.page = next.id;
+  state.button = null;
+  showPages();
+}
+
+addEventListener("keydown", (event) => {
+  if (!state.data) return;
+  const command = event.metaKey || event.ctrlKey;
+  const key = event.key.toLowerCase();
+  if (command && key === "s") {
+    event.preventDefault();
+    if (!document.getElementById("save").disabled) save();
+  } else if (command && (key === "y" || (key === "z" && event.shiftKey))) {
+    event.preventDefault();
+    redo();
+  } else if (command && key === "z") {
+    event.preventDefault();
+    undo();
+  } else if (!command && !event.altKey && !typing(event.target) && !document.getElementById("keypad").hidden
+             && (event.key === "[" || event.key === "]")) {
+    stepPage(event.key === "[" ? -1 : 1);
+  }
+});
 document.getElementById("revert").onclick = revert;
 document.getElementById("add-link").onclick = addLink;
 addEventListener("beforeunload", (event) => {
