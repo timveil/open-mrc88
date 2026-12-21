@@ -1683,7 +1683,7 @@ class UiTest(unittest.TestCase):
         self.assertIn('name = "Den"', toml.read_text())
 
     def test_serves_the_page(self) -> None:
-        for path in ("/", "/app.js", "/style.css"):
+        for path in ui.STATIC:
             with self.subTest(path=path):
                 self.assertEqual(self.get(path)[0], 200)
         self.assertEqual(self.get("/mrc88/ui.py")[0], 404)

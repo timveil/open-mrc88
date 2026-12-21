@@ -9,7 +9,8 @@ phone opens the URL once. Unlike `ui`, this listens beyond 127.0.0.1 and can't c
 Host header (phones reach it by IP or .local name), so the token is the guard: requests must
 carry it in a header, which another site's page can't add without a CORS preflight this
 server never approves. Keep it on the home network; use a VPN, not port forwarding, from
-outside. Static files come from `static/remote/`: plain HTML, CSS and JavaScript.
+outside. Static files come from `static/remote/`, plus `static/common.css`, which the editor shares: plain
+HTML, CSS and JavaScript.
 """
 from __future__ import annotations
 
