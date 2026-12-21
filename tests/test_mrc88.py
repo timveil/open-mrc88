@@ -1641,6 +1641,29 @@ class UiTest(unittest.TestCase):
         project = ddp.parse_ddp(projectfile.apply_project(self.folder / "project.toml").ddp)
         self.assertEqual(icons.lit_pixels(project.buttons[50].inline_image)[0], [True] * 31)
 
+    def preview(self, data: dict, **changes: object) -> tuple[int, dict]:
+        edits = {key: data[key] for key in ui.EDITED_KEYS} | {"version": data["version"]} | changes
+        status, body = self.request("POST", ui.PREVIEW_PATH, self.server.token, body=json.dumps(edits).encode())
+        return status, json.loads(body)
+
+    def test_preview_shows_the_change_and_writes_nothing(self) -> None:
+        toml = self.folder / "project.toml"
+        png = self.folder / "icons" / "50.png"
+        before, png_before = toml.read_bytes(), png.read_bytes()
+        data = self.project()
+        status, preview = self.preview(data)
+        self.assertEqual((status, preview), (200, {"diff": "", "icons": []}))
+        data["buttons"]["30"]["press"] = ["toggle-mute"]
+        status, preview = self.preview(data, icons={"50": {"pixels": ["#" * 31] * 9}})
+        self.assertEqual(status, 200)
+        self.assertIn('+30 = { press = ["toggle-mute"]', preview["diff"])
+        self.assertIn("-30 = { press = [], hold = [] }", preview["diff"])
+        self.assertEqual(preview["icons"], ["icons/50.png"])
+        self.assertEqual((toml.read_bytes(), png.read_bytes()), (before, png_before))
+        self.assertEqual(self.preview(data, version="old")[0], 409)
+        self.assertEqual(self.preview(data, links="no")[0], 422)
+        self.assertEqual(self.request("POST", ui.PREVIEW_PATH, None, body=b"{}")[0], 403)
+
     def test_icon_refusals(self) -> None:
         data = self.project()
         toml = self.folder / "project.toml"

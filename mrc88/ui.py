@@ -10,6 +10,7 @@ project data only with the random token from the URL it prints. Static files com
 from __future__ import annotations
 
 import base64
+import difflib
 import hashlib
 import json
 import logging
@@ -35,6 +36,8 @@ LOCALHOST = "127.0.0.1"
 TOKEN_HEADER = "X-MRC88-Token"
 MAX_BODY = 16 * 1024 * 1024
 EDITED_KEYS = ("links", "zones", "commands", "buttons")  # what a save may replace
+PROJECT_PATH = "/api/project"  # GET reads the project, POST saves it
+PREVIEW_PATH = "/api/project/preview"  # POST: what a save would write, written nowhere
 STATIC_DIR = Path(__file__).parent / "static"
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -133,6 +136,28 @@ def save_project(path: Path, edits: object) -> None:
     """Replace the TOML's links, zones, commands and buttons with the page's, and redraw the
     icons it sends, after the checks `apply` makes. Everything is checked before anything is
     written. `edits["version"]` must be the version of the file the page read."""
+    toml, files = planned_save(path, edits)
+    for target, image in files.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _replace(target, image)
+    _replace(path, toml)
+
+
+def preview_save(path: Path, edits: object) -> dict[str, object]:
+    """What `save_project` would write, without writing it: a unified diff of the TOML against
+    the file on disk, and the icon files it would redraw (relative to the TOML's folder)."""
+    toml, files = planned_save(path, edits)
+    before = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    after = toml.decode("utf-8").splitlines(keepends=True)
+    folder = path.parent.resolve()
+    return {
+        "diff": "".join(difflib.unified_diff(before, after, f"{path.name} (on disk)", f"{path.name} (after saving)")),
+        "icons": sorted(str(target.relative_to(folder)) for target in files),
+    }
+
+
+def planned_save(path: Path, edits: object) -> tuple[bytes, dict[Path, bytes]]:
+    """The checks of `save_project`, and what it would write: the TOML, and icon PNGs by path."""
     if not isinstance(edits, dict):
         raise ProjectFileError("expected a JSON object")
     text = path.read_bytes()
@@ -163,10 +188,7 @@ def save_project(path: Path, edits: object) -> None:
         files[target] = image
     if images:
         view, _ = view_with_settings(settings, path.parent, images)
-    for target, image in files.items():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        _replace(target, image)
-    _replace(path, render_toml(view, settings["base"]).encode())
+    return render_toml(view, settings["base"]).encode(), files
 
 
 def _replace(path: Path, data: bytes) -> None:
@@ -203,7 +225,7 @@ class _Handler(BaseHTTPRequestHandler):
             name, content_type = STATIC[path]
             self._send(HTTPStatus.OK, content_type, (STATIC_DIR / name).read_bytes())
             return
-        if path != "/api/project":
+        if path != PROJECT_PATH:
             self._send_error(HTTPStatus.NOT_FOUND, "not found")
             return
         if self._token_ok():
@@ -229,6 +251,17 @@ class _Handler(BaseHTTPRequestHandler):
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             self._send_error(HTTPStatus.BAD_REQUEST, f"not JSON: {exc}")
             return
+        if path == PREVIEW_PATH:
+            try:
+                with self.server.saving:  # a save between the checks and the diff would skew it
+                    preview = preview_save(self.server.project, edits)
+            except SaveConflictError as exc:
+                self._send_error(HTTPStatus.CONFLICT, str(exc))
+            except (ProjectFileError, DdpError, OSError, UnicodeDecodeError) as exc:
+                self._send_error(HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
+            else:
+                self._send_json(HTTPStatus.OK, preview)
+            return
         with self.server.saving:
             try:
                 save_project(self.server.project, edits)
@@ -247,7 +280,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_error(HTTPStatus.FORBIDDEN, "unexpected Host header")
             return None
         path = self.path.split("?", 1)[0]
-        if api and path != "/api/project":
+        if api and path not in (PROJECT_PATH, PREVIEW_PATH):
             self._send_error(HTTPStatus.NOT_FOUND, "not found")
             return None
         return path

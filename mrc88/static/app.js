@@ -22,7 +22,7 @@ for (let i = 0; i < 4; i++) {
 const POWER = 13;
 
 // painting: while dragging on the icon grid, the value the drag paints (true lights pixels).
-const state = { data: null, saved: null, zone: null, page: null, button: null, icon: null, painting: null };
+const state = { data: null, saved: null, zone: null, page: null, button: null, icon: null, painting: null, reviewed: null };
 
 // Undo and redo since the last load or save, as snapshots of edits(). Changes closer together
 // than UNDO_GAP_MS (typing a name, dragging across icon pixels) undo as one step.
@@ -120,10 +120,10 @@ function showError(message) {
   error.hidden = !message;
 }
 
-async function request(method, body) {
+async function request(method, body, path = "/api/project") {
   const headers = { "X-MRC88-Token": TOKEN };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const response = await fetch("/api/project", { method, headers, body: body && JSON.stringify(body) });
+  const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
   return { ok: response.ok, body: await response.json() };
 }
 
@@ -153,10 +153,11 @@ async function load() {
   show(body);
 }
 
-async function save() {
+// Saves `sent`: by default the edits as they are now; the review dialog passes the ones it showed.
+async function save(sent = { version: state.data.version, ...edits() }) {
   showError(null);
   setStatus("Saving...");
-  const { ok, body } = await request("POST", { version: state.data.version, ...edits() });
+  const { ok, body } = await request("POST", sent);
   if (!ok) {
     showError(body.error);
     setStatus("Not saved");
@@ -164,6 +165,43 @@ async function save() {
   }
   show(body);
   setStatus("Saved");
+}
+
+// Save asks the server what it would write and shows it; the dialog's Save writes it.
+async function review() {
+  if (document.getElementById("save").disabled) return;
+  showError(null);
+  setStatus("Checking...");
+  // A copy: edits() holds the live objects, which later edits would change under it.
+  const sent = JSON.parse(JSON.stringify({ version: state.data.version, ...edits() }));
+  const { ok, body } = await request("POST", sent, "/api/project/preview");
+  // An edit or revert while the preview was on its way makes it stale; don't show or save it.
+  if (JSON.stringify({ version: state.data.version, ...edits() }) !== JSON.stringify(sent)) {
+    setStatus("Changed while checking; press Save again");
+    return;
+  }
+  if (!ok) {
+    showError(body.error);
+    setStatus("Not saved");
+    return;
+  }
+  if (!body.diff && !body.icons.length) {
+    save(sent);
+    return;
+  }
+  state.reviewed = sent; // the modal dialog blocks edits until it closes
+  const lines = body.diff.split("\n").filter((line, i, all) => line || i < all.length - 1).map((line) => {
+    const kind = line.startsWith("@@") ? "hunk" : line.startsWith("+") && !line.startsWith("+++") ? "add"
+      : line.startsWith("-") && !line.startsWith("---") ? "del" : "";
+    return el("span", kind ? { class: kind } : {}, line);
+  });
+  document.getElementById("review-diff").replaceChildren(...lines);
+  document.getElementById("review-diff").hidden = !body.diff;
+  document.getElementById("review-icons").textContent = body.icons.length
+    ? `Redraws ${body.icons.join(", ")}.` : "";
+  setStatus("Unsaved changes");
+  document.getElementById("review").showModal();
+  document.getElementById("review-save").focus();
 }
 
 function revert() {
@@ -620,7 +658,9 @@ for (const tab of document.querySelectorAll("nav [data-tab]")) {
     }
   };
 }
-document.getElementById("save").onclick = save;
+document.getElementById("save").onclick = review;
+document.getElementById("review-cancel").onclick = () => document.getElementById("review").close();
+document.getElementById("review-save").onclick = () => { document.getElementById("review").close(); save(state.reviewed); };
 document.getElementById("undo").onclick = undo;
 document.getElementById("redo").onclick = redo;
 
@@ -641,12 +681,12 @@ function stepPage(by) {
 }
 
 addEventListener("keydown", (event) => {
-  if (!state.data) return;
+  if (!state.data || document.getElementById("review").open) return; // the dialog has its own keys
   const command = event.metaKey || event.ctrlKey;
   const key = event.key.toLowerCase();
   if (command && key === "s") {
     event.preventDefault();
-    if (!document.getElementById("save").disabled) save();
+    review();
   } else if (command && (key === "y" || (key === "z" && event.shiftKey))) {
     event.preventDefault();
     redo();
