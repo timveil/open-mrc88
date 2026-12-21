@@ -11,7 +11,7 @@ Program Xantech MRC88 controllers from macOS and Linux.
 Mac and Linux tools for the **Xantech MRC88**, a whole-house audio/video controller from
 the 2000s. They do what Xantech's Windows-only software does: flash firmware, back up the
 unit, and compile and upload keypad projects over the MRC88's serial programming port.
-There's nothing to install and no Windows machine needed.
+There's nothing to install, and only getting Xantech's firmware files needs a Windows machine.
 
 > [!WARNING]
 > Everything here was reverse-engineered and has been tested on **one real unit**
@@ -139,11 +139,10 @@ byte-level wire log.
 
 Only `warm`, `cold` and `verify` need these. The firmware is Xantech's copyrighted work, so it isn't in
 this repo. Xantech's [downloads page](https://xantech.com/downloads) has no separate firmware
-download, but the Universal Dragon 2.3.36 full installer contains every file needed:
-
-- From a Windows machine with Universal Dragon 2.3.36 installed, copy the `Firmware` folder from
-  `Program Files (x86)\Xantech\Universal Dragon v2.3` (`Program Files` on 32-bit Windows).
-- Without Windows, [unpack the installer](docs/development.md#unpacking-the-installer).
+download, but Universal Dragon 2.3.36 (Full Version) installs every file needed. On a Windows
+machine with it installed, copy the `Firmware` folder from
+`Program Files (x86)\Xantech\Universal Dragon v2.3` (`Program Files` on 32-bit Windows). This is
+the one step that needs Windows.
 
 Pass that folder as `--firmware-dir`. The commands use these files from it, and on a real port
 refuse any whose SHA-256 isn't a known Xantech file's:
@@ -208,7 +207,7 @@ project exercises are refused with an error, not guessed at.
 mrc88/            the package: CLI, protocol host, simulator, .ddp reader, table builder
 tests/            unit tests (python3 -m unittest discover tests)
 docs/             protocol and table-format notes, with evidence markers
-tools/re/         reverse-engineering scripts (Ghidra exports, installer unpacking, table comparison)
+tools/re/         table comparison and scripts for inspecting Dragon's files
 tools/hc11/       source of the RAM program `verify` runs on the unit
 tools/harness/    arm64 Docker image that runs Dragon under Wine to capture reference tables
 ```

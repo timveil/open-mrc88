@@ -76,4 +76,3 @@ How to recreate or copy all of this on a new machine is in `docs/development.md`
   box64, real .NET 2.0 SP2; FEX and QEMU do not work). The prepared Wine prefix lives in the
   Docker volume `mrc88-wine`. Steps are in `docs/mrc88-project-transfer.md` under
   "Reference tables". Dragon's dialogs never paint under Wine, so drive it from the command line.
-- Ghidra scripts are in `tools/re/*.java`.

@@ -78,12 +78,12 @@ function by function. Its new strings are MX88 (`CDEXferMX88`) plus one error me
 
 Download Universal Dragon 2.3.36 (Full Version) from <https://xantech.com/downloads>: a zip
 holding `setup_full_2.3.36.0.exe`. Treat everything in it as untrusted: keep it in `work/`, and
-run the scripts with `python3 -I`.
+run the scripts with `python3 -I`. The steps below start from the MSIs inside that setup program,
+in `work/dragon/installer`; this repo has no tool for getting them out of it.
 
 ```sh
 brew install p7zip
 W=work/dragon
-python3 -I tools/re/isx.py setup_full_2.3.36.0.exe "$W/installer"   # InstallShield overlay -> MSIs
 # Main MSI: table streams and cabinet, then lay the files out by install path.
 7z x -y -o"$W/msi" "$W/installer/Universal Dragon.msi"
 7z x -y -o"$W/msi/files" "$W/msi"/*.cab
@@ -138,21 +138,6 @@ command line as above. `run-dragon.sh` starts the GUI with COM1 wired to
 4. Import the Dragon DLLs from `$LAYOUT/ProgramFilesFolder/Xantech/Universal Dragon v2.3/`
    (the device logic is in `ProjectMrc88.dll`, `ProjectMrc.dll`, `Project.dll` and `Base.dll`)
    into a project at `work/ghidra/project/xantech.gpr`, and let auto-analysis run once.
-
-Headless use, with the scripts in `tools/re`:
-
-```sh
-G=work/ghidra/dist/ghidra_12.2_PUBLIC/support/analyzeHeadless
-D="$LAYOUT/ProgramFilesFolder/Xantech/Universal Dragon v2.3"
-$G work/ghidra/project xantech -import "$D/ProjectMrc88.dll"              # once per DLL
-$G work/ghidra/project xantech -process ProjectMrc88.dll -noanalysis -readOnly \
-  -scriptPath tools/re -postScript DumpMatching.java 'BuildTier2' OUTDIR  # decompile matching functions
-```
-
-`DumpVtables.java` finds unexported methods through vtables (record slot +0x0c is
-`BuildTable`, table slot +0x10 is `CreateRecord`), and `DumpAddrs.java` decompiles by address.
-`-process` takes the name the DLL was imported under. Dragon's C++ symbols are intact, so
-`DumpMatching.java` takes a regex over demangled names such as `CDEPrjBuilderMrc88::BuildTier2Table`.
 
 ### HC11 firmware
 
