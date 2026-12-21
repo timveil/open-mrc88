@@ -10,7 +10,8 @@ Program Xantech MRC88 controllers from macOS and Linux.
 
 Mac and Linux tools for the **Xantech MRC88**, a whole-house audio/video controller from
 the 2000s. They do what Xantech's Windows-only software does: flash firmware, back up the
-unit, and compile and upload keypad projects over the MRC88's serial programming port.
+unit, and compile and upload keypad projects over the MRC88's serial programming port. They
+also add two things Xantech never had: a browser editor for projects and a phone remote.
 There's nothing to install and no Windows machine needed.
 
 > [!WARNING]
@@ -80,9 +81,32 @@ the units programmable from a current Mac or Linux machine.
 | Reading Dragon `.ddp` project files | implemented |
 | Compiling a project to MRC88 tables | matches Dragon byte for byte on the sample projects, a real unit's project and test projects for each newer feature; features not yet confirmed are refused |
 | Uploading a project | implemented, with the backup copy Dragon stores and a checksum check afterwards; tested on a real unit |
+| Editing a project in the browser (`ui`) or as text (`export`, `apply`) | implemented; Dragon opens and compiles the result |
 | Phone remote through the rear COM PORT (`remote`) | implemented; tested on a real unit |
 
 Open work is tracked in [issues](https://github.com/timveil/open-mrc88/issues).
+
+## In the browser
+
+**Project editor** (`mrc88 ui`). Export the project from the unit or a Dragon `.ddp`, then edit
+what each keypad button does on press and hold, the commands they run, zone names and links,
+and the source icons on the keypads' LCD. Upload the result when you're done. It runs on your
+own computer and only answers on 127.0.0.1. See [docs/project-format.md](docs/project-format.md).
+
+<p align="center">
+  <img src="docs/images/project-editor.png" alt="The project editor: a keypad drawn with its source icons, the zone's pages on the left, and the selected POWER key's press and hold commands on the right" width="800">
+</p>
+
+**Phone remote** (`mrc88 remote`). Power, source, volume and mute for every zone, plus all
+off, with the keypads' own source icons. It runs on a small computer wired to the rear COM
+PORT, such as a Raspberry Pi, and phones on the home network open it. See
+[docs/remote.md](docs/remote.md).
+
+<p align="center">
+  <img src="docs/images/phone-remote.png" alt="The phone remote: a card per zone with power, source icons, a volume slider and mute" width="300">
+</p>
+
+Both screenshots show a demo project running against the built-in simulator (`--dry-run`).
 
 ## Requirements
 
@@ -218,8 +242,8 @@ tools/harness/    arm64 Docker image that runs Dragon under Wine to capture refe
 - [MRC88 installation manual](https://www.manualslib.com/manual/338968/Xantech-Mrc88.html) (ManualsLib)
 - [Xantech FAQ on legacy products](https://xantech.com/node/2090)
 - [hass-xantech](https://github.com/rsnodgrass/hass-xantech): Home Assistant control of
-  Xantech amplifiers over RS-232. It covers day-to-day control; this project covers
-  programming and firmware.
+  Xantech amplifiers over RS-232. Use it if you run Home Assistant; this project's phone
+  remote works on its own, and this project also covers programming and firmware.
 
 ## Contributing
 
