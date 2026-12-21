@@ -1,8 +1,8 @@
 """Retakes the README's screenshots of the project editor and the phone remote:
 python3 tools/screenshots.py docs/images
 
-Builds a demo project (generic room names, source icons drawn here), runs `mrc88 ui` and
-`mrc88 remote --dry-run` on it against the simulator, and photographs both pages in headless
+Builds a demo project (generic room names, source icons drawn here), runs `mrc88 ui` on it
+and `mrc88 remote --dry-run` against the simulator, and photographs both pages in headless
 Chrome through its DevTools protocol. Needs Google Chrome or Chromium; set CHROME to its path
 if it isn't found. Nothing here touches a serial port or anything outside a temporary folder.
 
