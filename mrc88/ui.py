@@ -26,7 +26,7 @@ from pathlib import Path
 
 from .build import BuildError
 from .ddp import DdpError
-from .errors import ProtocolError, SimulationError
+from .errors import ProtocolError, SimulationError, UnitTypeError
 from .host import Mrc88Host
 from .icons import ICON_HEIGHT, ICON_WIDTH, LIT, UNLIT, icon_png, pixel_rows
 from .projectfile import (
@@ -124,20 +124,26 @@ class Uploader:
         if self._thread is not None:
             self._thread.join(timeout)
 
+    def running(self) -> bool:
+        with self._lock:
+            return self._state == "running"
+
     def _run(self, compiled: CompiledProject) -> None:
         state, error = "failed", None
-        with ThreadLog(self._add_line):
-            try:
-                port = self._open_port()
+        try:
+            with ThreadLog(self._add_line):
                 try:
-                    state = "verified" if send_project(Mrc88Host(LoggedPort(port)), compiled) else "mismatch"
-                finally:
-                    port.close()
-            except (ProtocolError, SimulationError, OSError) as exc:
-                log.error("Upload failed: %s", exc)
-                error = str(exc)
-        with self._lock:
-            self._state, self._error = state, error
+                    port = self._open_port()
+                    try:
+                        state = "verified" if send_project(Mrc88Host(LoggedPort(port)), compiled) else "mismatch"
+                    finally:
+                        port.close()
+                except (ProtocolError, SimulationError, UnitTypeError, OSError) as exc:
+                    log.error("Upload failed: %s", exc)
+                    error = str(exc)
+        finally:  # an error nobody expected still ends the upload, or the page waits forever
+            with self._lock:
+                self._state, self._error = state, error
 
     def _add_line(self, line: str) -> None:
         with self._lock:
@@ -392,7 +398,7 @@ class _Handler(BaseHTTPRequestHandler):
             except (ProjectFileError, DdpError, BuildError, TableError, OSError) as exc:
                 self._send_error(HTTPStatus.UNPROCESSABLE_ENTITY, f"not sent: {exc}")
                 return
-        started = uploader.start(compiled, compile_log)
+            started = uploader.start(compiled, compile_log)
         if started is None:
             self._send_error(HTTPStatus.CONFLICT, "an upload is already running")
             return

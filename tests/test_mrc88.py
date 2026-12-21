@@ -1730,6 +1730,29 @@ class UiTest(unittest.TestCase):
             self.assertEqual(self.upload(version)[0], 202)
             self.server.uploader.wait(30)
         self.assertEqual(self.upload_status()["state"], "mismatch")
+        for error, state in ((UnitTypeError("the unit reports an MRC44"), "failed"), (RuntimeError("bug"), "failed")):
+            with mock.patch.object(ui, "send_project", side_effect=error), mock.patch.object(threading, "excepthook"):
+                self.assertEqual(self.upload(version)[0], 202)
+                self.server.uploader.wait(30)
+            self.assertEqual(self.upload_status()["state"], state, error)  # never left "running"
+
+    def test_stopping_waits_for_the_upload(self) -> None:
+        gate = threading.Event()
+        uploader = ui.Uploader("a simulated MRC88", lambda: SimulatedPort(SimulatedMrc88()))
+        with mock.patch.object(ui, "send_project", side_effect=lambda *_: gate.wait(10)):
+            uploader.start(self.buildable(), [])
+            threading.Timer(0.2, gate.set).start()
+            with self.assertLogs("mrc88", "WARNING"):
+                cli.wait_for_upload(uploader)
+            self.assertEqual(uploader.status()["state"], "verified")
+            gate.clear()
+            uploader.start(self.buildable(), [])
+            with mock.patch.object(uploader, "wait", side_effect=KeyboardInterrupt), self.assertLogs("mrc88", "ERROR") as logs:
+                cli.wait_for_upload(uploader)  # a second Ctrl-C stops waiting, and says what that means
+            self.assertIn("upload the project again", logs.output[-1])
+            gate.set()
+            uploader.wait(10)
+        cli.wait_for_upload(None)
 
     def preview(self, data: dict, **changes: object) -> tuple[int, dict]:
         edits = {key: data[key] for key in ui.EDITED_KEYS} | {"version": data["version"]} | changes

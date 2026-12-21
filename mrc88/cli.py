@@ -337,10 +337,23 @@ def do_ui(args: argparse.Namespace) -> int:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
+        wait_for_upload(server.uploader)
         log.info("Stopped.")
     finally:
         server.server_close()
     return 0
+
+
+def wait_for_upload(uploader: Uploader | None) -> None:
+    """Stopping mid-upload would leave the unit with part of a project, so let it finish."""
+    if uploader is None or not uploader.running():
+        return
+    log.warning("Waiting for the upload to finish; Ctrl-C again stops it now and may leave the unit "
+                "with part of a project.")
+    try:
+        uploader.wait()
+    except KeyboardInterrupt:
+        log.error("Upload interrupted: upload the project again before using the unit.")
 
 
 def ui_uploader(args: argparse.Namespace) -> Uploader | None:
