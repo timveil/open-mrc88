@@ -15,6 +15,7 @@ import base64
 import binascii
 import json
 import os
+import queue
 import re
 import shutil
 import socket
@@ -156,19 +157,31 @@ def start(args: list[str], cwd: Path, pattern: str) -> tuple[subprocess.Popen[st
     env = {**os.environ, "PYTHONPATH": str(ROOT)}
     proc = subprocess.Popen([sys.executable, "-m", "mrc88", *args], cwd=cwd, env=env, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    # A thread reads the output, so a server that never prints its address can't block past the
+    # deadline, and one that keeps logging never blocks on a full pipe.
+    lines: queue.Queue[str | None] = queue.Queue()
+
+    def pump() -> None:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            lines.put(line)
+        lines.put(None)
+
+    threading.Thread(target=pump, daemon=True).start()
     deadline = time.monotonic() + STARTUP_SECONDS
-    seen = []
-    assert proc.stdout is not None
-    while time.monotonic() < deadline:
-        line = proc.stdout.readline()
-        if not line:
+    seen: list[str] = []
+    while (left := deadline - time.monotonic()) > 0:
+        try:
+            line = lines.get(timeout=left)
+        except queue.Empty:
+            break
+        if line is None:
             break
         seen.append(line)
         if match := re.search(pattern, line):
-            # Keep reading, so the server never blocks on a full pipe.
-            threading.Thread(target=proc.stdout.read, daemon=True).start()
             return proc, match.group(0)
     proc.kill()
+    proc.wait()
     raise RuntimeError(f"mrc88 {args[0]} did not print its address:\n{''.join(seen)}")
 
 
