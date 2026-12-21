@@ -32,8 +32,10 @@ header { padding: 14px 20px 0; border-bottom: 1px solid var(--line); background:
   color: var(--accent); }
 h1 { font-size: 20px; margin: 2px 0 0; }
 h2 { font-size: 15px; margin: 16px 0 8px; }
-#files { color: var(--muted); font-size: 12px; margin: 2px 0 0; word-break: break-all; }
-#status { color: var(--muted); }
+#files { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+#files, #status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#status { min-width: 0; max-width: 40ch; color: var(--muted); }
+.bar > button { flex-shrink: 0; }
 nav { display: flex; gap: 4px; margin-top: 10px; }
 nav button[data-tab] { min-height: 36px; border: none; border-bottom: 2px solid transparent; border-radius: 0;
   background: none; color: var(--muted); }
@@ -62,6 +64,7 @@ main { padding: 0 20px 20px; }
 .key.empty { fill: var(--key-empty); }
 .key.missing { fill: var(--key-missing); cursor: default; }
 .key.selected { stroke: var(--accent); stroke-width: 2.2; }
+.key.problem { stroke: var(--danger); stroke-width: 2.2; stroke-dasharray: 3 2; }
 .legend { font-size: 12px; color: var(--muted); }
 .legend span { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--key-line);
   border-radius: 3px; vertical-align: -2px; margin-left: 8px; }

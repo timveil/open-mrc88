@@ -27,6 +27,8 @@ const state = { data: null, saved: null, zone: null, page: null, button: null, i
 // Undo and redo since the last load or save, as snapshots of edits(). Changes closer together
 // than UNDO_GAP_MS (typing a name, dragging across icon pixels) undo as one step.
 const UNDO_GAP_MS = 700;
+const REPEAT_MAX = 30; // the checks of projectfile._edit_command
+const PORT_MAX = 255;
 const undoState = { past: [], future: [], current: null, at: 0, restoring: false };
 
 function el(tag, attributes = {}, text = "") {
@@ -69,12 +71,57 @@ function changed() {
     undoState.at = Date.now();
   }
   const dirty = now !== null && now !== state.saved;
-  document.getElementById("save").disabled = !dirty;
+  const marked = document.querySelectorAll("[aria-invalid=true]").length;
+  const found = state.data === null ? [] : problems();
+  document.getElementById("save").disabled = !dirty || marked > 0 || found.length > 0;
   document.getElementById("undo").disabled = !undoState.past.length;
   document.getElementById("redo").disabled = !undoState.future.length;
-  setStatus(dirty ? "Unsaved changes" : "");
+  setStatus(found.length ? found[0] : marked ? "Fix the marked fields to save" : dirty ? "Unsaved changes" : "");
   for (const render of [showKeypad, showCommandUses]) render();
 }
+
+// What the server would refuse that no single field shows; Save stays off while any remain.
+function problems() {
+  const found = [];
+  for (const [id, pressed] of Object.entries(state.data.buttons)) {
+    if (holdWithoutPress(pressed)) found.push(`${state.data.keys[pressed.key]} (button ${id}): a hold needs a press`);
+  }
+  state.data.links.forEach((link) => { const message = linkProblem(link); if (message) found.push(message); });
+  return found;
+}
+
+function holdWithoutPress(pressed) {
+  return pressed.hold.length > 0 && pressed.press.length === 0;
+}
+
+function linkProblem(link) {
+  const [first, second] = link.zones;
+  if (first === second) return `Zone ${first} can't be linked to itself`;
+  const pair = (zones) => [...zones].sort((a, b) => a - b).join(" ");
+  if (state.data.links.some((other) => other !== link && pair(other.zones) === pair(link.zones))) {
+    return `Zones ${first} and ${second} are linked twice`;
+  }
+  return "";
+}
+
+// Marks a field as wrong with the reason under it, or clears the mark when message is empty.
+function markField(input, message) {
+  input.classList.toggle("invalid", Boolean(message));
+  input.setAttribute("aria-invalid", String(Boolean(message)));
+  let note = input.nextElementSibling?.classList.contains("field-error") ? input.nextElementSibling : null;
+  if (!message) {
+    note?.remove();
+    input.removeAttribute("aria-describedby");
+    return;
+  }
+  if (!note) {
+    note = el("span", { class: "field-error", id: `field-error-${++markField.count}` });
+    input.after(note);
+  }
+  input.setAttribute("aria-describedby", note.id);
+  note.textContent = message;
+}
+markField.count = 0;
 
 function resetHistory() {
   Object.assign(undoState, { past: [], future: [], current: state.saved, at: 0 });
@@ -111,7 +158,9 @@ function step(from, to) {
 }
 
 function setStatus(text) {
-  document.getElementById("status").textContent = text;
+  const status = document.getElementById("status");
+  status.textContent = text;
+  status.title = text; // the header may cut a long message short
 }
 
 function showError(message) {
@@ -134,7 +183,11 @@ function show(data) {
   resetHistory();
   document.getElementById("project-name").textContent = data.name;
   document.title = `${data.name} · MRC88 editor`;
-  document.getElementById("files").textContent = `${data.project} (base ${data.base})`;
+  // Absolute paths are long; show the file names and keep the paths for the tooltip.
+  const fileName = (path) => path.split(/[\\/]/).pop();
+  const files = document.getElementById("files");
+  files.textContent = `${fileName(data.project)} · base ${fileName(data.base)}`;
+  files.title = `${data.project}\nbase ${data.base}`;
   showChanges(data.changes);
   showZoneChoices();
   showCommands();
@@ -280,7 +333,7 @@ function showKeypad() {
 function drawKey(face, key, id) {
   const pressed = id && state.data.buttons[id];
   const kind = !pressed ? "missing" : pressed.press.length || pressed.hold.length ? "programmed" : "empty";
-  const classes = `key ${kind}${id && id === state.button ? " selected" : ""}`;
+  const classes = `key ${kind}${pressed && holdWithoutPress(pressed) ? " problem" : ""}${id && id === state.button ? " selected" : ""}`;
   let shape;
   let label;
   if (key === POWER) {
@@ -324,6 +377,9 @@ function showButton() {
   const parts = [el("h2", {}, `${state.data.keys[current.key]} (button ${state.button})`)];
   for (const kind of ["press", "hold"]) {
     parts.push(el("h3", {}, kind === "press" ? "Press" : "Hold (needs a press)"));
+    if (kind === "hold" && holdWithoutPress(current)) {
+      parts.push(el("p", { class: "field-error" }, "A hold needs a press: add a press command, or remove these."));
+    }
     const names = current[kind];
     const list = el("ol");
     names.forEach((name, i) => {
@@ -459,9 +515,9 @@ function commandRow(name, command) {
     cells[4].append(numbersField(command, "outputs", name));
   }
   if ("params" in command) cells[5].append(numbersField(command, "params", name));
-  cells[6].append(numberField(command, "repeat", name));
+  cells[6].append(numberField(command, "repeat", name, REPEAT_MAX));
   if ("delay_ms" in command) cells[7].append("delay ", numberField(command, "delay_ms", name), " ms ");
-  if ("port" in command) cells[7].append("port ", numberField(command, "port", name), " ");
+  if ("port" in command) cells[7].append("port ", numberField(command, "port", name, PORT_MAX), " ");
   const fixed = [command.device, details(command, ["kind", "name", "device", "like", "route", "outputs", "params", "repeat", "delay_ms", "port"])];
   cells[7].append(el("span", { class: "fixed", title: "From the base project; can't be changed here" },
     fixed.filter(Boolean).join("; ")));
@@ -517,11 +573,17 @@ function textField(target, key) {
 function numbersField(command, key, name) {
   const input = el("input", { type: "text", "aria-label": key });
   input.value = (command[key] ?? []).join(" ");
+  // A command's parameter count is fixed by its kind; only the values can change.
+  const count = key === "params" ? (command.params ?? []).length : null;
   input.oninput = () => {
     const parts = input.value.trim().split(/[\s,]+/).filter(Boolean);
-    const ok = parts.every((part) => /^\d+$/.test(part));
-    input.classList.toggle("invalid", !ok);
-    if (!ok) return;
+    const message = !parts.every((part) => /^\d+$/.test(part)) ? "Whole numbers, separated by spaces or commas"
+      : count !== null && parts.length !== count ? `Needs exactly ${count} number${count === 1 ? "" : "s"}` : "";
+    markField(input, message);
+    if (message) {
+      changed();
+      return;
+    }
     // An empty list clears the field only when the saved command has it; otherwise leave it unset.
     if (parts.length || key in (savedCommand(name) ?? {})) command[key] = parts.map(Number);
     else delete command[key];
@@ -530,13 +592,18 @@ function numbersField(command, key, name) {
   return input;
 }
 
-function numberField(command, key, name) {
+function numberField(command, key, name, max = null) {
   const input = el("input", { type: "number", min: "0", step: "1", "aria-label": key });
+  if (max !== null) input.max = String(max);
   input.value = String(command[key] ?? 0);
   input.oninput = () => {
-    const ok = /^\d+$/.test(input.value);
-    input.classList.toggle("invalid", !ok);
-    if (!ok) return;
+    const message = !/^\d+$/.test(input.value) ? "A whole number"
+      : max !== null && Number(input.value) > max ? `0 to ${max}` : "";
+    markField(input, message);
+    if (message) {
+      changed();
+      return;
+    }
     const value = Number(input.value);
     // Leave a 0 unset when the saved command has none, so saving it changes nothing.
     if (value === 0 && !(key in (savedCommand(name) ?? {}))) delete command[key];
@@ -602,15 +669,26 @@ function showLinks() {
       const select = el("select", { "aria-label": `Zone ${index + 1}` });
       select.append(...zones.map((zone) => el("option", { value: String(zone) }, `Zone ${zone}`)));
       select.value = String(link.zones[index]);
-      select.onchange = () => { link.zones[index] = Number(select.value); changed(); };
+      select.onchange = () => { link.zones[index] = Number(select.value); showLinks(); changed(); };
       return select;
     };
     const type = el("select", { "aria-label": "Link type" });
     type.append(...["dynamic", "static"].map((name) => el("option", { value: name }, name)));
     type.value = link.type;
     type.onchange = () => { link.type = type.value; changed(); };
-    item.append(pick(0), " and ", pick(1), " ", type, " ",
+    const zonePicks = [pick(0), pick(1)];
+    item.append(zonePicks[0], " and ", zonePicks[1], " ", type, " ",
       button("✕", () => { state.data.links.splice(i, 1); showLinks(); changed(); }, "Unlink"));
+    const message = linkProblem(link);
+    if (message) {
+      const note = el("span", { class: "field-error", id: `link-error-${i}` }, message);
+      for (const select of zonePicks) {
+        select.classList.add("invalid");
+        select.setAttribute("aria-invalid", "true");
+        select.setAttribute("aria-describedby", note.id);
+      }
+      item.append(note);
+    }
     return item;
   });
   document.getElementById("link-list").replaceChildren(...(items.length ? items : [el("li", { class: "hint none" }, "No zones are linked.")]));
