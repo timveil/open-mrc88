@@ -451,14 +451,19 @@ function copyButtonTo(id) {
   const copy = () => {
     const source = state.data.buttons[id];
     const target = state.data.buttons[select.value];
+    if (!target) return;
     target.press = [...source.press];
     target.hold = [...source.hold];
     changed();
     document.getElementById("copy-note").textContent =
       `Copied to ${state.data.keys[target.key]} (button ${select.value}). Undo brings back what it did.`;
   };
-  row.append(el("label", {}, "Copy these steps to"), select,
-    button("Copy", copy, "Replace the other button's press and hold steps with these"));
+  const action = button("Copy", copy, "Replace the other button's press and hold steps with these");
+  if (!select.options.length) { // a project with one button has nowhere to copy to
+    select.append(el("option", { value: "" }, "No other buttons"));
+    select.disabled = action.disabled = true;
+  }
+  row.append(el("label", {}, "Copy these steps to"), select, action);
   const section = el("div");
   section.append(el("h3", {}, "Copy"), row, el("p", { class: "hint", id: "copy-note", "aria-live": "polite" }));
   return section;
