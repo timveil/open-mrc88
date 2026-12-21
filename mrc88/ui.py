@@ -40,6 +40,7 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/common.css": ("common.css", "text/css; charset=utf-8"),
 }
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
@@ -87,6 +88,7 @@ def project_payload(path: Path) -> dict[str, object]:
     view, applied = view_with_settings(parse_settings(text, str(path)), path.parent)
     return {
         "project": str(path),
+        "name": applied.base.stem,  # Dragon names a project after its .ddp file
         "version": version_of(text),
         "editable": sorted(EDITABLE),
         "routes": list(ROUTES),

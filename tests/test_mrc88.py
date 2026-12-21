@@ -1683,7 +1683,7 @@ class UiTest(unittest.TestCase):
         self.assertIn('name = "Den"', toml.read_text())
 
     def test_serves_the_page(self) -> None:
-        for path in ("/", "/app.js", "/style.css"):
+        for path in ui.STATIC:
             with self.subTest(path=path):
                 self.assertEqual(self.get(path)[0], 200)
         self.assertEqual(self.get("/mrc88/ui.py")[0], 404)
@@ -1697,6 +1697,9 @@ class UiTest(unittest.TestCase):
         self.assertEqual(data["keys"]["13"], "POWER")
         self.assertTrue(data["icons"]["50"]["image"].startswith("data:image/png;base64,"))
         self.assertEqual(data["changes"], [])
+
+    def test_names_the_project_after_its_base(self) -> None:
+        self.assertEqual(self.project()["name"], "base")
 
     def test_reads_the_file_each_time(self) -> None:
         toml = self.folder / "project.toml"

@@ -94,21 +94,32 @@ and the source icons on the keypads' LCD. Upload the result when you're done. It
 own computer and only answers on 127.0.0.1. See [docs/project-format.md](docs/project-format.md).
 
 <p align="center">
-  <img src="docs/images/project-editor.png" alt="The project editor: a keypad drawn with its source icons, the zone's pages on the left, and the selected POWER key's press and hold commands on the right" width="800">
+  <img src="docs/images/editor-keypad.png" alt="The project editor's Keypad tab: a keypad drawn with its source icons, the zone's pages on the left, and the selected POWER key's press and hold commands on the right" width="800">
 </p>
 
-**Phone remote** (`mrc88 remote`). Power, source, volume and mute for every zone, plus all
-off, with the keypads' own source icons. It runs on a small computer wired to the rear COM
+| Commands | Zones and links | Icons |
+|---|---|---|
+| <img src="docs/images/editor-commands.png" alt="The Commands tab: every command the buttons use, with its type, route, outputs, values and how many buttons use it" width="260"> | <img src="docs/images/editor-zones.png" alt="The Zones and links tab: each zone's name, preamp mode and IR loopback, and the linked zones" width="260"> | <img src="docs/images/editor-icons.png" alt="The Icons tab: the source icons, and a pixel grid for drawing the selected one" width="260"> |
+
+It follows the system's dark mode:
+
+<p align="center">
+  <img src="docs/images/editor-keypad-dark.png" alt="The project editor's Keypad tab in dark mode" width="800">
+</p>
+
+**Phone remote** (`mrc88 remote`). Power, source, volume, tone and mute for every zone, plus
+all off, with the keypads' own source icons. It runs on a small computer wired to the rear COM
 PORT, such as a Raspberry Pi, and phones on the home network open it. See
 [docs/remote.md](docs/remote.md).
 
 <p align="center">
-  <img src="docs/images/phone-remote.png" alt="The phone remote: a card per zone with power, source icons, a volume slider and mute" width="300">
+  <img src="docs/images/phone-remote.png" alt="The phone remote: a card per zone with power, source icons, a volume slider, mute and tone controls" width="300">
+  <img src="docs/images/phone-remote-dark.png" alt="The phone remote in dark mode" width="300">
 </p>
 
-Both screenshots show a demo project; the remote is running against the built-in simulator
+The screenshots show a demo project; the remote is running against the built-in simulator
 (`--dry-run`).
-`python3 tools/screenshots.py docs/images` retakes them (it needs Chrome).
+`python3 tools/screenshots.py docs/images` retakes them all (it needs Chrome).
 
 ## Requirements
 

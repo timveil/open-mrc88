@@ -13,7 +13,7 @@ const KEY_SHAPES = {
   11: [100, 230, 52, 20], 12: [100, 268, 52, 20],
   14: [120, 318, 52, 20], 15: [320, 318, 52, 20],
   16: [220, 222, 70, 20], 17: [220, 314, 70, 20],
-  19: [172, 268, 34, 40], 18: [268, 268, 34, 40], 20: [220, 268, 62, 30],
+  19: [160, 268, 34, 40], 18: [280, 268, 34, 40], 20: [220, 268, 62, 30],
 };
 for (let i = 0; i < 4; i++) {
   KEY_SHAPES[3 + i] = [140 + i * 54, 55, 44, 14];
@@ -83,6 +83,8 @@ function show(data) {
   state.data = data;
   for (const icon of Object.values(data.icons)) if (icon.pixels) icon.image = iconImage(icon.pixels);
   state.saved = JSON.stringify(edits());
+  document.getElementById("project-name").textContent = data.name;
+  document.title = `${data.name} · MRC88 editor`;
   document.getElementById("files").textContent = `${data.project} (base ${data.base})`;
   showChanges(data.changes);
   showZoneChoices();
@@ -178,10 +180,10 @@ function showKeypad() {
   const face = document.getElementById("keypad-face");
   const page = state.data.pages.find((p) => p.id === state.page);
   document.getElementById("page-title").textContent = page ? `Page ${page.id}: ${page.title}` : "";
-  face.replaceChildren(svg("rect", { x: 40, y: 20, width: 360, height: 340, rx: 10, fill: "#eeeeee" }));
+  face.replaceChildren(svg("rect", { x: 40, y: 20, width: 360, height: 340, rx: 10, class: "keypad-body" }));
   if (page) {
     const byKey = pageButtons(page);
-    face.append(svg("rect", { x: 108, y: 68, width: 224, height: 94, rx: 3, fill: "#c8d6b9" }));
+    face.append(svg("rect", { x: 108, y: 68, width: 224, height: 94, rx: 3, class: "lcd" }));
     drawIcons(face);
     for (const key of [...Object.keys(KEY_SHAPES).map(Number), POWER]) drawKey(face, key, byKey[key]);
   }
@@ -196,13 +198,14 @@ function drawKey(face, key, id) {
   let label;
   if (key === POWER) {
     shape = svg("circle", { cx: 75, cy: 115, r: 14, class: classes });
-    label = svg("text", { x: 75, y: 117.5 });
+    // The power symbol, not the word: "POWER" doesn't fit inside the round key.
+    label = svg("path", { d: "M78.86 110.4 A6 6 0 1 1 71.14 110.4 M75 107.5 V114", class: "power-icon" });
   } else {
     const [x, y, w, h] = KEY_SHAPES[key];
     shape = svg("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: Math.min(h / 2, 10), class: classes });
     label = svg("text", { x, y: y + 2.5 });
   }
-  label.textContent = key >= 3 && key <= 10 ? "" : state.data.keys[key];
+  if (key !== POWER) label.textContent = key >= 3 && key <= 10 ? "" : state.data.keys[key];
   const title = svg("title");
   title.textContent = `${state.data.keys[key]}${id ? ` (button ${id})` : ": no button on this page"}`;
   shape.append(title);
@@ -278,9 +281,25 @@ function describe(command) {
   return [command.name, command.device ? `on ${command.device}` : "", details(command)].filter(Boolean).join(", ");
 }
 
+// What the Type column says for each project.toml `kind`.
+const KIND_NAMES = { amp: "Xantech", ir: "IR", "ir library": "IR (library)", rs232: "Serial", delay: "Delay" };
+
+// One command field in words; the fields the editor shows as inputs never reach here.
+function fieldText(key, value) {
+  const text = Array.isArray(value) ? value.join(" ") : value;
+  switch (key) {
+    case "amp": return `command ${text}`;
+    case "codes": return `${text} IR code${value === 1 ? "" : "s"}`;
+    case "page": return `goes to page ${text}`;
+    case "conditions": return `${text} routing condition${value === 1 ? "" : "s"}`;
+    case "delay_ms": return `delay ${text} ms`;
+    default: return `${key} ${text}`;
+  }
+}
+
 function details(command, skip = ["kind", "name", "device", "like"]) {
   return Object.entries(command).filter(([key]) => !skip.includes(key))
-    .map(([key, value]) => `${key} ${Array.isArray(value) ? value.join(" ") : value}`).join("; ");
+    .map(([key, value]) => fieldText(key, value)).join("; ");
 }
 
 // --- commands ----------------------------------------------------------------------------
@@ -307,7 +326,7 @@ function commandRow(name, command) {
   const cells = Array.from({ length: 10 }, () => el("td"));
   cells[0].append(el("code", {}, name));
   if (command.like) cells[0].append(el("div", { class: "hint" }, `copy of ${command.like}`));
-  cells[1].textContent = command.kind;
+  cells[1].textContent = KIND_NAMES[command.kind] ?? command.kind;
   cells[2].append(textField(command, "name"));
   if ("route" in command) {
     const select = el("select", { "aria-label": "Route" });
@@ -321,7 +340,9 @@ function commandRow(name, command) {
   cells[6].append(numberField(command, "repeat", name));
   if ("delay_ms" in command) cells[7].append("delay ", numberField(command, "delay_ms", name), " ms ");
   if ("port" in command) cells[7].append("port ", numberField(command, "port", name), " ");
-  cells[7].append(details(command, ["kind", "name", "like", "route", "outputs", "params", "repeat", "delay_ms", "port"]));
+  const fixed = [command.device, details(command, ["kind", "name", "device", "like", "route", "outputs", "params", "repeat", "delay_ms", "port"])];
+  cells[7].append(el("span", { class: "fixed", title: "From the base project; can't be changed here" },
+    fixed.filter(Boolean).join("; ")));
   cells[9].append(button("Copy", () => copyCommand(name), "Make a copy to change for some buttons only"));
   if (command.like) {
     cells[9].append(button("Delete", () => deleteCommand(name), "Delete this copy (only when no button uses it)"));
@@ -444,7 +465,7 @@ function showLinks() {
       button("✕", () => { state.data.links.splice(i, 1); showLinks(); changed(); }, "Unlink"));
     return item;
   });
-  document.getElementById("link-list").replaceChildren(...(items.length ? items : [el("li", {}, "None.")]));
+  document.getElementById("link-list").replaceChildren(...(items.length ? items : [el("li", { class: "hint none" }, "No zones are linked.")]));
 }
 
 function addLink() {

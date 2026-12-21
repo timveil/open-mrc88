@@ -3,25 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MRC88 project</title>
+<title>MRC88 editor</title>
+<link rel="stylesheet" href="/common.css">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
 <header>
-  <h1>MRC88 project</h1>
-  <p id="files"></p>
+  <div class="bar">
+    <div class="title">
+      <p class="product">MRC88 editor</p>
+      <h1 id="project-name"></h1>
+      <p id="files"></p>
+    </div>
+    <span id="status"></span>
+    <button type="button" id="revert" title="Discard unsaved edits and read project.toml again">Revert</button>
+    <button type="button" id="save" class="primary" disabled>Save</button>
+  </div>
   <nav>
     <button type="button" data-tab="keypad" class="current">Keypad</button>
     <button type="button" data-tab="commands">Commands</button>
     <button type="button" data-tab="zones">Zones and links</button>
     <button type="button" data-tab="icons">Icons</button>
-    <span id="status"></span>
-    <button type="button" id="revert" title="Discard unsaved edits and read project.toml again">Revert</button>
-    <button type="button" id="save" disabled>Save</button>
   </nav>
 </header>
-<p id="error" hidden></p>
+<p id="error" class="error" hidden></p>
 <details id="changes" hidden><summary></summary><ul></ul></details>
 <datalist id="command-names"></datalist>
 <main>
@@ -42,8 +48,16 @@
     <p class="hint">Every command the buttons use. Editing one changes it on every button that uses
       it; to change it on one button only, copy it and use the copy there. Lists of numbers are
       separated by spaces.</p>
-    <table><thead><tr><th>Name</th><th>Kind</th><th>Command</th><th>Route</th><th>Outputs</th>
-      <th>Params</th><th>Repeat</th><th>Other</th><th>Buttons</th><th></th></tr></thead><tbody></tbody></table>
+    <table><thead><tr>
+      <th title="The command's name in project.toml">Name</th>
+      <th title="Xantech: one of the MRC88's own commands. IR: an infrared code sent to a device. Serial: a string sent on a serial port. Delay: a pause">Type</th>
+      <th title="The name Dragon shows for it">Command</th>
+      <th title="Where it is sent">Route</th>
+      <th title="Which outputs of the route it is sent on">Outputs</th>
+      <th title="The values it sends, such as a source or volume">Params</th>
+      <th title="How many times it repeats (0-30)">Repeat</th>
+      <th title="Delay and serial port settings; greyed values come from the base project and can't be changed here">Details</th>
+      <th title="How many buttons use it">Buttons</th><th></th></tr></thead><tbody></tbody></table>
   </section>
   <section id="zones" hidden>
     <h2>Zones</h2>
