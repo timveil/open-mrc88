@@ -1,8 +1,9 @@
-"""Retakes the README's screenshots of the project editor and the phone remote:
+"""Retakes the README's screenshots of the project editor (each tab) and the phone remote, in light
+and dark:
 python3 tools/screenshots.py docs/images
 
 Builds a demo project (generic room names, source icons drawn here), runs `mrc88 ui` on it
-and `mrc88 remote --dry-run` against the simulator, and photographs both pages in headless
+and `mrc88 remote --dry-run` against the simulator, and photographs the pages in headless
 Chrome through its DevTools protocol. Needs Google Chrome or Chromium; set CHROME to its path
 if it isn't found. Nothing here touches a serial port or anything outside a temporary folder.
 
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import concurrent.futures
 import json
 import os
 import queue
@@ -36,10 +38,10 @@ sys.path.insert(0, str(ROOT))
 from mrc88 import icons  # noqa: E402  (needs ROOT on sys.path)
 from mrc88.ddp import write_ddp  # noqa: E402
 
-EDITOR_SHOT, REMOTE_SHOT = "project-editor.png", "phone-remote.png"
 EDITOR_SIZE, REMOTE_SIZE = (1280, 640), (390, 844)  # CSS pixels; shots are taken at 2x
 SCALE = 2
 STARTUP_SECONDS, SETTLE_SECONDS = 15.0, 3.0
+PARALLEL_SHOTS = 3  # each is its own headless Chrome
 
 ROOMS = ["Kitchen", "Family room", "Living room", "Office", "Deck", "Primary bedroom", "Guest room", "Garage"]
 SOURCES = ["MUSIC", "RADIO", "TV", "CD", "GAME", "PHONO", "AUX", "DVD"]
@@ -58,6 +60,25 @@ const key = [...document.querySelectorAll("#keypad-face .key")]
 if (!key) throw new Error("no POWER key on the page");
 key.dispatchEvent(new MouseEvent("click", {{bubbles: true}}));
 """
+
+
+def editor_tab(tab: str) -> str:
+    return EDITOR_SCRIPT + f'document.querySelector("nav [data-tab={tab}]").click();\n'
+
+
+# The remote: open the first zone's tone controls.
+REMOTE_SCRIPT = 'document.querySelector(".zone .tone").open = true;'
+
+# File -> (page, colour scheme, script). The README shows these.
+SHOTS = {
+    "editor-keypad.png": ("editor", "light", EDITOR_SCRIPT),
+    "editor-keypad-dark.png": ("editor", "dark", EDITOR_SCRIPT),
+    "editor-commands.png": ("editor", "light", editor_tab("commands")),
+    "editor-zones.png": ("editor", "light", editor_tab("zones")),
+    "editor-icons.png": ("editor", "light", editor_tab("icons")),
+    "phone-remote.png": ("remote", "light", REMOTE_SCRIPT),
+    "phone-remote-dark.png": ("remote", "dark", REMOTE_SCRIPT),
+}
 
 ICON_WIDTH, ICON_HEIGHT = 31, 9
 FONT = {  # 5 x 7 capitals, enough for SOURCES
@@ -258,7 +279,8 @@ class DevTools:
             return reply.get("result", {})  # type: ignore[return-value]  (JSON object)
 
 
-def screenshot(chrome: str, url: str, size: tuple[int, int], out: Path, *, mobile: bool, script: str = "") -> None:
+def screenshot(chrome: str, url: str, size: tuple[int, int], out: Path, *, mobile: bool, scheme: str,
+               script: str = "") -> None:
     port = free_port()
     with tempfile.TemporaryDirectory() as profile:
         proc = subprocess.Popen([chrome, "--headless=new", f"--remote-debugging-port={port}",
@@ -279,6 +301,7 @@ def screenshot(chrome: str, url: str, size: tuple[int, int], out: Path, *, mobil
             tools.call("Emulation.setDeviceMetricsOverride", width=width, height=height,
                        deviceScaleFactor=SCALE, mobile=mobile)
             tools.call("Emulation.setTouchEmulationEnabled", enabled=mobile)
+            tools.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": scheme}])
             tools.call("Page.navigate", url=url)
             time.sleep(SETTLE_SECONDS)
             if script:
@@ -323,13 +346,20 @@ def main(out_dir: Path) -> None:
                                        work, r"http://127\.0\.0\.1:\d+/#\S+")
             servers.append(remote)
             set_remote_state(remote_url)
-            screenshot(chrome, editor_url, EDITOR_SIZE, out_dir / EDITOR_SHOT, mobile=False, script=EDITOR_SCRIPT)
-            screenshot(chrome, remote_url, REMOTE_SIZE, out_dir / REMOTE_SHOT, mobile=True)
+            pages = {"editor": (editor_url, EDITOR_SIZE, False), "remote": (remote_url, REMOTE_SIZE, True)}
+            with concurrent.futures.ThreadPoolExecutor(PARALLEL_SHOTS) as pool:
+                shots = [
+                    pool.submit(screenshot, chrome, pages[page][0], pages[page][1], out_dir / name,
+                                mobile=pages[page][2], scheme=scheme, script=script)
+                    for name, (page, scheme, script) in SHOTS.items()
+                ]
+                for shot in shots:
+                    shot.result()
         finally:
             for server in servers:
                 server.terminate()
                 server.wait()
-    print(f"Wrote {out_dir / EDITOR_SHOT} and {out_dir / REMOTE_SHOT}")
+    print(f"Wrote {', '.join(SHOTS)} to {out_dir}")
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ const KEY_SHAPES = {
   11: [100, 230, 52, 20], 12: [100, 268, 52, 20],
   14: [120, 318, 52, 20], 15: [320, 318, 52, 20],
   16: [220, 222, 70, 20], 17: [220, 314, 70, 20],
-  19: [172, 268, 34, 40], 18: [268, 268, 34, 40], 20: [220, 268, 62, 30],
+  19: [160, 268, 34, 40], 18: [280, 268, 34, 40], 20: [220, 268, 62, 30],
 };
 for (let i = 0; i < 4; i++) {
   KEY_SHAPES[3 + i] = [140 + i * 54, 55, 44, 14];
@@ -462,7 +462,7 @@ function showLinks() {
       button("✕", () => { state.data.links.splice(i, 1); showLinks(); changed(); }, "Unlink"));
     return item;
   });
-  document.getElementById("link-list").replaceChildren(...(items.length ? items : [el("li", {}, "None.")]));
+  document.getElementById("link-list").replaceChildren(...(items.length ? items : [el("li", { class: "hint none" }, "No zones are linked.")]));
 }
 
 function addLink() {

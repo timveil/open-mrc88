@@ -73,7 +73,11 @@ td input[type=text] { width: 100%; min-width: 60px; }
 td input[type=number] { width: 52px; }
 .add { display: flex; gap: 6px; margin: 4px 0 12px; }
 .add input { flex: 1; }
+#zone-table { width: auto; min-width: 480px; }
+#zone-table td input[type=text] { width: 28ch; }
+#link-list { padding-left: 20px; }
 #link-list li { margin-bottom: 6px; }
+#link-list .none { list-style: none; margin-left: -20px; }
 
 .icon-editor { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
 #icon-list { list-style: none; padding: 0; margin: 0; }
