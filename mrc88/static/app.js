@@ -83,6 +83,8 @@ function show(data) {
   state.data = data;
   for (const icon of Object.values(data.icons)) if (icon.pixels) icon.image = iconImage(icon.pixels);
   state.saved = JSON.stringify(edits());
+  document.getElementById("project-name").textContent = data.name;
+  document.title = `${data.name} · MRC88 editor`;
   document.getElementById("files").textContent = `${data.project} (base ${data.base})`;
   showChanges(data.changes);
   showZoneChoices();

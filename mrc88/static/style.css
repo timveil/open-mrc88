@@ -9,6 +9,7 @@
   --keypad: #eee;
   --key-line: #444;
   --key-text: #222;
+  --shadow: rgb(0 0 0 / 0.16);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,18 +21,24 @@
     --keypad: #1d2023;
     --key-line: #8a9096;
     --key-text: #e8e8e8;
+    --shadow: rgb(0 0 0 / 0.6);
   }
 }
 
-header { padding: 12px 20px 0; border-bottom: 1px solid var(--line); background: var(--card); }
-h1 { font-size: 18px; margin: 0; }
+header { padding: 14px 20px 0; border-bottom: 1px solid var(--line); background: var(--card); }
+.bar { display: flex; align-items: center; gap: 8px; }
+.title { margin-right: auto; min-width: 0; }
+.product { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent); }
+h1 { font-size: 20px; margin: 2px 0 0; }
 h2 { font-size: 15px; margin: 16px 0 8px; }
-#files { color: var(--muted); font-size: 12px; margin: 4px 0 8px; word-break: break-all; }
-nav { display: flex; gap: 4px; align-items: flex-end; }
-nav button[data-tab] { border-bottom: none; border-radius: var(--radius) var(--radius) 0 0; background: var(--subtle); }
-nav button.current { background: var(--page); font-weight: 600; }
-#status { margin-left: auto; align-self: center; color: var(--muted); }
-#revert, #save { margin-bottom: 6px; }
+#files { color: var(--muted); font-size: 12px; margin: 2px 0 0; word-break: break-all; }
+#status { color: var(--muted); }
+nav { display: flex; gap: 4px; margin-top: 10px; }
+nav button[data-tab] { min-height: 36px; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+  background: none; color: var(--muted); }
+nav button[data-tab]:hover:not(:disabled) { background: none; color: var(--text); }
+nav button.current { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 
 #error { margin: 12px 20px; }
 #changes { margin: 12px 20px 0; }
@@ -44,7 +51,8 @@ main { padding: 0 20px 20px; }
 #page-list li:hover, #icon-list li:hover { background: var(--subtle); }
 #page-list li.current, #icon-list li.current { background: var(--accent); color: #fff; }
 
-.face svg { width: 100%; height: auto; }
+.face svg { width: 100%; height: auto; overflow: visible; }
+.keypad-body { filter: drop-shadow(0 1px 2px var(--shadow)) drop-shadow(0 6px 14px var(--shadow)); }
 .face text { font-size: 7px; font-weight: 700; text-anchor: middle; pointer-events: none; fill: var(--key-text); }
 .keypad-body { fill: var(--keypad); stroke: var(--line); }
 .lcd { fill: var(--lcd); }

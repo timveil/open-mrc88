@@ -1698,6 +1698,9 @@ class UiTest(unittest.TestCase):
         self.assertTrue(data["icons"]["50"]["image"].startswith("data:image/png;base64,"))
         self.assertEqual(data["changes"], [])
 
+    def test_names_the_project_after_its_base(self) -> None:
+        self.assertEqual(self.project()["name"], "base")
+
     def test_reads_the_file_each_time(self) -> None:
         toml = self.folder / "project.toml"
         toml.write_text(toml.read_text().replace('30 = { press = [], hold = [] }', '30 = { press = ["toggle-mute"] }'))

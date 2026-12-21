@@ -88,6 +88,7 @@ def project_payload(path: Path) -> dict[str, object]:
     view, applied = view_with_settings(parse_settings(text, str(path)), path.parent)
     return {
         "project": str(path),
+        "name": applied.base.stem,  # Dragon names a project after its .ddp file
         "version": version_of(text),
         "editable": sorted(EDITABLE),
         "routes": list(ROUTES),
