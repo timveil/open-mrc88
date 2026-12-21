@@ -651,7 +651,9 @@ function showOnKeypad(page, id) {
 
 function commandRow(name, command) {
   const row = el("tr", { "data-command": name });
-  const cells = Array.from({ length: 10 }, () => el("td"));
+  // Each cell carries its column's name, shown above it when a narrow window lays rows out as cards.
+  const labels = [...document.querySelectorAll("#commands thead th")].map((th) => th.textContent);
+  const cells = Array.from({ length: 10 }, (_, i) => el("td", labels[i] ? { "data-label": labels[i] } : {}));
   cells[0].append(el("code", {}, name));
   if (command.like) cells[0].append(el("div", { class: "hint" }, `copy of ${command.like}`));
   cells[1].textContent = KIND_NAMES[command.kind] ?? command.kind;
