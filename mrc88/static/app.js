@@ -76,7 +76,7 @@ function changed() {
   document.getElementById("save").disabled = !dirty || marked > 0 || found.length > 0;
   document.getElementById("undo").disabled = !undoState.past.length;
   document.getElementById("redo").disabled = !undoState.future.length;
-  setStatus(marked ? "Fix the marked fields to save" : found.length ? found[0] : dirty ? "Unsaved changes" : "");
+  setStatus(found.length ? found[0] : marked ? "Fix the marked fields to save" : dirty ? "Unsaved changes" : "");
   for (const render of [showKeypad, showCommandUses]) render();
 }
 
@@ -98,7 +98,7 @@ function linkProblem(link) {
   const [first, second] = link.zones;
   if (first === second) return `Zone ${first} can't be linked to itself`;
   const pair = (zones) => [...zones].sort((a, b) => a - b).join(" ");
-  if (state.data.links.find((other) => pair(other.zones) === pair(link.zones)) !== link) {
+  if (state.data.links.some((other) => other !== link && pair(other.zones) === pair(link.zones))) {
     return `Zones ${first} and ${second} are linked twice`;
   }
   return "";
@@ -577,7 +577,7 @@ function numbersField(command, key, name) {
   const count = key === "params" ? (command.params ?? []).length : null;
   input.oninput = () => {
     const parts = input.value.trim().split(/[\s,]+/).filter(Boolean);
-    const message = !parts.every((part) => /^\d+$/.test(part)) ? "Whole numbers, separated by spaces"
+    const message = !parts.every((part) => /^\d+$/.test(part)) ? "Whole numbers, separated by spaces or commas"
       : count !== null && parts.length !== count ? `Needs exactly ${count} number${count === 1 ? "" : "s"}` : "";
     markField(input, message);
     if (message) {
@@ -681,8 +681,13 @@ function showLinks() {
       button("✕", () => { state.data.links.splice(i, 1); showLinks(); changed(); }, "Unlink"));
     const message = linkProblem(link);
     if (message) {
-      for (const select of zonePicks) select.classList.add("invalid");
-      item.append(el("span", { class: "field-error" }, message));
+      const note = el("span", { class: "field-error", id: `link-error-${i}` }, message);
+      for (const select of zonePicks) {
+        select.classList.add("invalid");
+        select.setAttribute("aria-invalid", "true");
+        select.setAttribute("aria-describedby", note.id);
+      }
+      item.append(note);
     }
     return item;
   });
