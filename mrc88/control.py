@@ -25,6 +25,10 @@ wire = logging.getLogger("mrc88.wire")
 ZONES = range(1, 9)  # one unit; a linked second unit's 9-16 aren't handled
 SOURCES = range(1, 9)
 VOLUME_MAX = 38  # `!zVOn+` takes 0-38, 38 = 0 dB
+# `!zTRn+` and `!zBSn+` take 0-14 in 2 dB steps, 7 flat [manual]; Dragon maps -14...14 dB onto it [code].
+TONE_MAX, TONE_FLAT = 14, 7
+# `!zBAn+` takes 0-63; 31 and 32 are both centre, and the reset value reads back as 32 [fw].
+BALANCE_MAX, BALANCE_CENTRE = 63, 32
 # Replies come straight back (the unit answers before it acts); 9600 baud is about 1 ms a byte.
 REPLY_TIMEOUT = 2.0
 READ_POLL = 0.5
@@ -214,11 +218,27 @@ class ControlClient:
             self._fade_to(zone, volume)
         self.refresh(zone)
 
+    def set_treble(self, zone: int, treble: int) -> None:
+        self._set_level(zone, "TR", "treble", treble, TONE_MAX)
+
+    def set_bass(self, zone: int, bass: int) -> None:
+        self._set_level(zone, "BS", "bass", bass, TONE_MAX)
+
+    def set_balance(self, zone: int, balance: int) -> None:
+        self._set_level(zone, "BA", "balance", balance, BALANCE_MAX)
+
     def all_off(self) -> None:
         self.command("!AO+")
         self.refresh(*ZONES)
 
     # --- internals ----------------------------------------------------------------------
+
+    def _set_level(self, zone: int, mnemonic: str, setting: str, value: int, top: int) -> None:
+        self._check_zone(zone)
+        if not 0 <= value <= top:
+            raise ValueError(f"{setting} {value} is not 0-{top}")
+        self.command(f"!{zone}{mnemonic}{value}+")
+        self._settle(zone, setting, value)
 
     def _volume(self, zone: int) -> int | None:
         state = self.zones.get(zone)

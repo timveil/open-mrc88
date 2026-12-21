@@ -93,7 +93,44 @@ function addSource(c, source, name, icon) {
   return button;
 }
 
-function makeCard(zone, sources, volumeMax) {
+// Treble and bass in dB (2 dB a step, flat in the middle); balance as how far off centre, and which way.
+function toneText(value, flat) {
+  const db = (value - flat) * 2;
+  return db > 0 ? `+${db} dB` : `${db} dB`;
+}
+
+function balanceText(value, centre) {
+  // Both centre - 1 and centre mean no offset (the unit keeps which side it was nudged from).
+  if (value === centre || value === centre - 1) return "Centre";
+  return value < centre ? `L ${centre - 1 - value}` : `R ${value - centre}`;
+}
+
+function makeLevel(c, row, setting, max, text) {
+  const level = {
+    slider: row.querySelector(".level-slider"),
+    value: row.querySelector(".tone-value"),
+    dragging: false,
+    text,
+  };
+  level.slider.max = max;
+  const step = (delta) => {
+    const value = Math.min(max, Math.max(0, c.state[setting] + delta));
+    if (value !== c.state[setting]) change(c, { [setting]: value });
+  };
+  row.querySelector(".down").addEventListener("click", () => step(-1));
+  row.querySelector(".up").addEventListener("click", () => step(1));
+  level.slider.addEventListener("input", () => {
+    level.dragging = true;
+    level.value.value = text(Number(level.slider.value));
+  });
+  level.slider.addEventListener("change", () => {
+    level.dragging = false;
+    change(c, { [setting]: Number(level.slider.value) });
+  });
+  c.levels.set(setting, level);
+}
+
+function makeCard(zone, sources, limits) {
   const root = document.getElementById("zone-card").content.firstElementChild.cloneNode(true);
   const c = {
     name: root.querySelector(".name"),
@@ -105,6 +142,8 @@ function makeCard(zone, sources, volumeMax) {
     mute: root.querySelector(".mute"),
     unavailable: root.querySelector(".unavailable"),
     sources: new Map(), // source number -> its button
+    levels: new Map(), // treble, bass, balance -> their slider and readout
+    flat: root.querySelector(".flat"),
     dragging: false,
     path: `/api/zones/${zone}`,
     state: null, // what the card shows, including changes the unit hasn't confirmed
@@ -113,6 +152,7 @@ function makeCard(zone, sources, volumeMax) {
     sending: null, // changes in flight
   };
   for (const { source, name, icon } of sources) addSource(c, source, name, icon);
+  const { volumeMax, toneMax, toneFlat, balanceMax, balanceCentre } = limits;
   c.volume.max = volumeMax;
   c.power.addEventListener("click", () => change(c, { power: !c.state.power }));
   c.mute.addEventListener("click", () => change(c, { mute: !c.state.mute }));
@@ -120,8 +160,15 @@ function makeCard(zone, sources, volumeMax) {
     const volume = Math.min(volumeMax, Math.max(0, c.state.volume + delta));
     if (volume !== c.state.volume) change(c, { volume });
   };
-  root.querySelector(".down").addEventListener("click", () => step(-1));
-  root.querySelector(".up").addEventListener("click", () => step(1));
+  root.querySelector(".volume-row .down").addEventListener("click", () => step(-1));
+  root.querySelector(".volume-row .up").addEventListener("click", () => step(1));
+  for (const row of root.querySelectorAll(".tone-row")) {
+    const setting = row.dataset.setting;
+    if (setting === "balance") makeLevel(c, row, setting, balanceMax, (v) => balanceText(v, balanceCentre));
+    else makeLevel(c, row, setting, toneMax, (v) => toneText(v, toneFlat));
+  }
+  c.flatValues = { treble: toneFlat, bass: toneFlat, balance: balanceCentre };
+  c.flat.addEventListener("click", () => change(c, c.flatValues));
   // Send the volume when the slider is let go, not on every step of the drag.
   c.volume.addEventListener("input", () => { c.dragging = true; c.level.value = c.volume.value; });
   c.volume.addEventListener("change", () => {
@@ -137,7 +184,7 @@ function render(state) {
   for (const zone of state.zones) {
     let c = cards.get(zone.zone);
     if (!c) {
-      c = makeCard(zone.zone, state.sources, state.volumeMax);
+      c = makeCard(zone.zone, state.sources, state);
       cards.set(zone.zone, c);
     }
     c.confirmed = zone;
@@ -177,6 +224,16 @@ function show(c) {
   c.mute.setAttribute("aria-pressed", String(zone.mute));
   for (const name of ["power", "mute"]) c[name].setAttribute("aria-busy", String(name in pending));
   c.level.setAttribute("aria-busy", String("volume" in pending));
+  for (const [setting, level] of c.levels) {
+    if (!level.dragging) {
+      level.slider.value = zone[setting];
+      level.value.value = level.text(zone[setting]);
+    }
+    level.value.setAttribute("aria-busy", String(setting in pending));
+  }
+  const flat = Object.entries(c.flatValues).every(([setting, value]) =>
+    zone[setting] === value || (setting === "balance" && zone[setting] === value - 1));
+  c.flat.disabled = flat;
 }
 
 async function poll() {

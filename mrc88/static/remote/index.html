@@ -33,6 +33,31 @@
         <output class="level"></output>
       </div>
       <button type="button" class="mute" aria-pressed="false">Mute</button>
+      <details class="tone">
+        <summary>Tone</summary>
+        <div class="tone-row" data-setting="treble">
+          <span class="tone-name">Treble</span>
+          <button type="button" class="down" aria-label="Treble down">−</button>
+          <input type="range" class="level-slider" min="0" step="1" aria-label="Treble">
+          <button type="button" class="up" aria-label="Treble up">+</button>
+          <output class="tone-value"></output>
+        </div>
+        <div class="tone-row" data-setting="bass">
+          <span class="tone-name">Bass</span>
+          <button type="button" class="down" aria-label="Bass down">−</button>
+          <input type="range" class="level-slider" min="0" step="1" aria-label="Bass">
+          <button type="button" class="up" aria-label="Bass up">+</button>
+          <output class="tone-value"></output>
+        </div>
+        <div class="tone-row" data-setting="balance">
+          <span class="tone-name">Balance</span>
+          <button type="button" class="down" aria-label="Balance left">L</button>
+          <input type="range" class="level-slider" min="0" step="1" aria-label="Balance">
+          <button type="button" class="up" aria-label="Balance right">R</button>
+          <output class="tone-value"></output>
+        </div>
+        <button type="button" class="flat">Flat</button>
+      </details>
     </div>
     <p class="unavailable" hidden>Not answering</p>
   </section>
