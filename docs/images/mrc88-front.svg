@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 175" width="560" height="175" role="img" aria-label="MRC88 front panel connectors (simplified, not to scale)">
+<title>MRC88 front panel connectors (simplified, not to scale)</title>
+<rect width="560" height="175" fill="#ffffff"/>
+<rect x="10" y="10" width="540" height="125" rx="4" fill="none" stroke="#444" stroke-width="1"/>
+<text x="20" y="28" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#222">FRONT PANEL, BEHIND THE ACCESS DOOR</text>
+<path d="M34.5,60 h51 l-4,20 h-43 z" fill="#d9d9d9" stroke="#444"/>
+<circle cx="49.6" cy="67" r="1.3" fill="#444"/>
+<circle cx="54.800000000000004" cy="67" r="1.3" fill="#444"/>
+<circle cx="60.0" cy="67" r="1.3" fill="#444"/>
+<circle cx="65.2" cy="67" r="1.3" fill="#444"/>
+<circle cx="70.4" cy="67" r="1.3" fill="#444"/>
+<circle cx="52.2" cy="74" r="1.3" fill="#444"/>
+<circle cx="57.400000000000006" cy="74" r="1.3" fill="#444"/>
+<circle cx="62.6" cy="74" r="1.3" fill="#444"/>
+<circle cx="67.80000000000001" cy="74" r="1.3" fill="#444"/>
+<text x="60" y="52" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="normal" fill="#222">RS-232 COM</text>
+<circle cx="45" cy="100" r="4" fill="#6fcf97" stroke="#444"/>
+<text x="55" y="103" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#222">STATUS A</text>
+<circle cx="140" cy="68" r="5" fill="#bbb" stroke="#444"/>
+<text x="140" y="52" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#222">LEVEL RESET</text>
+<rect x="125" y="92" width="30" height="10" rx="2" fill="#fff" stroke="#444" stroke-width="1"/>
+<rect x="126" y="93" width="12" height="8" rx="0" fill="#444" stroke="#444" stroke-width="1"/>
+<text x="140" y="118" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#222">PROTECT on/off</text>
+<rect x="209" y="62" width="12" height="12" rx="2" fill="#7a1f1f" stroke="#444" stroke-width="1"/>
+<text x="215" y="52" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#222">IR LEARNING</text>
+<text x="320" y="46" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="bold" fill="#222">SOURCE 8 IN</text>
+<circle cx="305" cy="68" r="9" fill="#c9c9c9" stroke="#444"/>
+<circle cx="305" cy="68" r="5.5" fill="#ffffff" stroke="#444"/>
+<circle cx="305" cy="68" r="1.8" fill="#444"/>
+<circle cx="335" cy="68" r="9" fill="#c9c9c9" stroke="#444"/>
+<circle cx="335" cy="68" r="5.5" fill="#d64541" stroke="#444"/>
+<circle cx="335" cy="68" r="1.8" fill="#444"/>
+<circle cx="320" cy="100" r="9" fill="#c9c9c9" stroke="#444"/>
+<circle cx="320" cy="100" r="5.5" fill="#f2c94c" stroke="#444"/>
+<circle cx="320" cy="100" r="1.8" fill="#444"/>
+<text x="290" y="71" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="end" font-weight="normal" fill="#222">L</text>
+<text x="350" y="71" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#222">R</text>
+<text x="335" y="103" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#222">VIDEO</text>
+<rect x="255" y="92" width="20" height="9" rx="2" fill="#fff" stroke="#444" stroke-width="1"/>
+<text x="265" y="118" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#222">Front / Rear</text>
+<rect x="439" y="58" width="22" height="20" rx="2" fill="#f4f4f4" stroke="#444" stroke-width="1"/>
+<rect x="444" y="63" width="12" height="10" rx="0" fill="#555" stroke="#555" stroke-width="1"/>
+<text x="450" y="52" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#222">USB COM</text>
+<circle cx="437" cy="100" r="4" fill="#6fcf97" stroke="#444"/>
+<text x="447" y="103" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="start" font-weight="normal" fill="#222">STATUS B</text>
+<text x="280" y="160" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="normal" fill="#666">Simplified, not to scale. Drawn for this project from the MRC88 Quick Start panel descriptions.</text>
+</svg>

@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in the tools doesn't work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If this happened on a real MRC88, please include the `whoami`
+        output and a `--transcript` log; they make most problems diagnosable.
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran.
+      placeholder: python3 -m mrc88 whoami --port /dev/cu.usbserial-XXXX
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: target
+    attributes:
+      label: Against
+      options:
+        - a real unit
+        - the simulator (--dry-run)
+        - no device (show, build, tests)
+    validations:
+      required: true
+  - type: textarea
+    id: whoami
+    attributes:
+      label: whoami output
+      description: Unit type, model and firmware version, if a unit was involved.
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Output with `-v`, or the file written by `--transcript FILE`.
+      render: text
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS and version, Python version, serial adapter (chip if known) or USB port.
+      placeholder: macOS 15.2, Python 3.13, FTDI USB-RS232 adapter
+    validations:
+      required: true

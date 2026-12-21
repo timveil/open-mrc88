@@ -1,0 +1,31 @@
+# Lint rules for CONTRIBUTING.md's code conventions. Ruff is a dev tool only; the package
+# itself stays standard-library only. Run: uvx ruff check
+target-version = "py311"
+line-length = 120  # CONTRIBUTING.md asks for 100 where practical; this is the hard limit
+
+[lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes: unused names, undefined names
+    "N",        # pep8-naming
+    "UP",       # pyupgrade, for Python 3.11+
+    "B",        # bugbear: likely bugs
+    "BLE",      # blind `except Exception`
+    "C4",       # comprehensions
+    "SIM",      # simplifications
+    "PL",       # pylint
+    "RUF",      # ruff-specific, including unused noqa
+    "T20",      # leftover print()
+    "D100",     # every module has a docstring
+]
+ignore = [
+    "PLR2004",  # protocol and table bytes are compared in place, each with its source comment
+    "PLR0911", "PLR0912", "PLR0913", "PLR0915",  # size limits: left to review
+]
+
+[lint.per-file-ignores]
+# Printing is these programs' output, not debugging.
+"mrc88/cli.py" = ["T20"]
+"tools/**" = ["T20"]
+# Test fixtures are XML and hex reference bytes, kept on one line to stay readable.
+"tests/**" = ["E501"]

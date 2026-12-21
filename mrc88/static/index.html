@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MRC88 project</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>MRC88 project</h1>
+  <p id="files"></p>
+  <nav>
+    <button type="button" data-tab="keypad" class="current">Keypad</button>
+    <button type="button" data-tab="commands">Commands</button>
+    <button type="button" data-tab="zones">Zones and links</button>
+    <button type="button" data-tab="icons">Icons</button>
+    <span id="status"></span>
+    <button type="button" id="revert" title="Discard unsaved edits and read project.toml again">Revert</button>
+    <button type="button" id="save" disabled>Save</button>
+  </nav>
+</header>
+<p id="error" hidden></p>
+<details id="changes" hidden><summary></summary><ul></ul></details>
+<datalist id="command-names"></datalist>
+<main>
+  <section id="keypad">
+    <div class="pages">
+      <label>Zone <select id="zone"></select></label>
+      <ul id="page-list"></ul>
+    </div>
+    <div class="face">
+      <h2 id="page-title"></h2>
+      <svg id="keypad-face" viewBox="40 20 360 340" role="img" aria-label="Keypad, front"></svg>
+      <p class="legend"><span class="programmed"></span> programmed <span class="empty"></span> empty
+        <span class="missing"></span> not on this page</p>
+    </div>
+    <div id="button-detail" class="detail"><p class="hint">Select a key to see what it does.</p></div>
+  </section>
+  <section id="commands" hidden>
+    <p class="hint">Every command the buttons use. Editing one changes it on every button that uses
+      it; to change it on one button only, copy it and use the copy there. Lists of numbers are
+      separated by spaces.</p>
+    <table><thead><tr><th>Name</th><th>Kind</th><th>Command</th><th>Route</th><th>Outputs</th>
+      <th>Params</th><th>Repeat</th><th>Other</th><th>Buttons</th><th></th></tr></thead><tbody></tbody></table>
+  </section>
+  <section id="zones" hidden>
+    <h2>Zones</h2>
+    <table id="zone-table"><thead><tr><th>Zone</th><th>Name</th><th>Preamp</th><th>IR loopback</th></tr></thead>
+      <tbody></tbody></table>
+    <h2>Links</h2>
+    <p class="hint">Linked zones share power and source; each keeps its own volume and mute.</p>
+    <ul id="link-list"></ul>
+    <button type="button" id="add-link">Add link</button>
+  </section>
+  <section id="icons" hidden>
+    <p class="hint">The source pictures on the keypad LCD, 31 x 9 pixels. One picture is often shared by
+      every zone's source button. Click or drag on the grid to draw.</p>
+    <div class="icon-editor">
+      <ul id="icon-list"></ul>
+      <div>
+        <h2 id="icon-title"></h2>
+        <div id="icon-grid" role="grid" aria-label="Icon pixels"></div>
+        <p class="tools">
+          <button type="button" id="icon-clear">Clear</button>
+          <button type="button" id="icon-invert">Invert</button>
+          <button type="button" id="icon-restore">Undo changes to this icon</button>
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

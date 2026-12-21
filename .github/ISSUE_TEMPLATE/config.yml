@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Protocol and format notes
+    url: https://github.com/timveil/open-mrc88/tree/main/docs
+    about: How the MRC88 protocol and project tables work, with the evidence for each claim.

@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Secrets
+.env
+.env.*
+
+# Unit data: backups hold the installed project; transcripts log every byte on the wire
+*.recovery
+recovery*.bin
+backup*.bin
+*.log
+capture/
+
+# Dragon output captured by tools/harness (reference tables, scratch work)
+*.tbl[0-9]*
+work/
+
+# Vendor files: untrusted input that stays out of the repo (see CLAUDE.md).
+firmware/
+*.fdl
+*bootload.bin
+*loader.bin
+*updater.bin
+*.msi
+*.exe
+*.dll
+*.cab
+*.ddp
+*.pdf
+*.zip

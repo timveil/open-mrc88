@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 455" width="440" height="455" role="img" aria-label="MRC88 keypad front (simplified, not to scale)">
+<title>MRC88 keypad front (simplified, not to scale)</title>
+<rect width="440" height="455" fill="#ffffff"/>
+<rect x="40" y="20" width="360" height="390" rx="10" fill="#eeeeee" stroke="#444" stroke-width="1"/>
+<rect x="118.0" y="48.0" width="44" height="14" rx="7.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="140" y="58" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222"></text>
+<rect x="118.0" y="168.0" width="44" height="14" rx="7.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="140" y="178" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222"></text>
+<rect x="172.0" y="48.0" width="44" height="14" rx="7.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="194" y="58" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222"></text>
+<rect x="172.0" y="168.0" width="44" height="14" rx="7.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="194" y="178" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222"></text>
+<rect x="226.0" y="48.0" width="44" height="14" rx="7.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="248" y="58" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222"></text>
+<rect x="226.0" y="168.0" width="44" height="14" rx="7.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="248" y="178" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222"></text>
+<rect x="280.0" y="48.0" width="44" height="14" rx="7.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="302" y="58" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222"></text>
+<rect x="280.0" y="168.0" width="44" height="14" rx="7.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="302" y="178" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222"></text>
+<rect x="108" y="68" width="224" height="94" rx="3" fill="#c8d6b9" stroke="#444" stroke-width="1"/>
+<text x="140" y="92" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="bold" fill="#222">SRC 1</text>
+<text x="140" y="152" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="bold" fill="#222">SRC 5</text>
+<text x="194" y="92" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="bold" fill="#222">SRC 2</text>
+<text x="194" y="152" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="bold" fill="#222">SRC 6</text>
+<text x="248" y="92" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="bold" fill="#222">SRC 3</text>
+<text x="248" y="152" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="bold" fill="#222">SRC 7</text>
+<text x="302" y="92" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="bold" fill="#222">SRC 4</text>
+<text x="302" y="152" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" font-weight="bold" fill="#222">SRC 8</text>
+<rect x="124" y="112" width="192" height="10" rx="0" fill="#ffffff" stroke="#444" stroke-width="1"/>
+<rect x="124" y="112" width="80" height="10" rx="0" fill="#333" stroke="#333" stroke-width="1"/>
+<text x="220" y="134" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="normal" fill="#222">VOLUME</text>
+<text x="220" y="40" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#666">SOURCE 1-4</text>
+<text x="220" y="196" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#666">SOURCE 5-8</text>
+<circle cx="75" cy="115" r="14" fill="#8fd3cf" stroke="#444"/>
+<text x="75" y="118" font-family="Helvetica, Arial, sans-serif" font-size="6" text-anchor="middle" font-weight="bold" fill="#222">POWER</text>
+<circle cx="75" cy="150" r="4" fill="#6fcf97" stroke="#444"/>
+<text x="75" y="168" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="normal" fill="#222">STATUS LED</text>
+<circle cx="365" cy="115" r="7" fill="#555" stroke="#222"/>
+<text x="365" y="136" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="normal" fill="#222">IR SENSOR</text>
+<rect x="74.0" y="220.0" width="52" height="20" rx="10.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="100" y="233" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">CH +</text>
+<rect x="74.0" y="258.0" width="52" height="20" rx="10.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="100" y="271" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">CH &#8722;</text>
+<rect x="314.0" y="220.0" width="52" height="20" rx="10.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="340" y="233" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">VOL +</text>
+<rect x="314.0" y="258.0" width="52" height="20" rx="10.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="340" y="271" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">VOL &#8722;</text>
+<rect x="94.0" y="308.0" width="52" height="20" rx="10.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="120" y="321" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">STATUS</text>
+<rect x="294.0" y="308.0" width="52" height="20" rx="10.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="320" y="321" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">MUTE</text>
+<rect x="185.0" y="212.0" width="70" height="20" rx="10.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="220" y="225" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">PAUSE</text>
+<rect x="185.0" y="304.0" width="70" height="20" rx="10.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="220" y="317" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">STOP</text>
+<rect x="155.0" y="248.0" width="34" height="40" rx="20.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="172" y="271" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">REW</text>
+<rect x="251.0" y="248.0" width="34" height="40" rx="20.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="268" y="271" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">FF</text>
+<rect x="189.0" y="253.0" width="62" height="30" rx="15.0" fill="#8fd3cf" stroke="#444" stroke-width="1"/>
+<text x="220" y="271" font-family="Helvetica, Arial, sans-serif" font-size="7" text-anchor="middle" font-weight="bold" fill="#222">SELECT/PLAY</text>
+<text x="220" y="380" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#666">LCD shows the source icons, volume and zone status.</text>
+<text x="220" y="432" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#666">Simplified, not to scale. Drawn for this project</text>
+<text x="220" y="444" font-family="Helvetica, Arial, sans-serif" font-size="8" text-anchor="middle" font-weight="normal" fill="#666">from the MRC88 Quick Start keypad descriptions.</text>
+</svg>

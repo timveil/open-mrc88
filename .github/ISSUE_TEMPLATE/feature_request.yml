@@ -1,0 +1,19 @@
+name: Feature request
+description: A command, model or project feature the tools don't support yet.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What you want to do
+      description: The task, in terms of what you'd do in Dragon or on the unit.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence you can offer
+      description: |
+        Features are only added once confirmed against Dragon or the firmware. Can you
+        provide a sample project that uses it, Dragon's compiled tables for one, or access
+        to a unit? (Don't attach Xantech's software or files with personal data.)

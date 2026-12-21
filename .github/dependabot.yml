@@ -1,0 +1,9 @@
+# The code is standard-library only, so the workflow actions are the only dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"

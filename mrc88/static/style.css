@@ -1,0 +1,88 @@
+:root {
+  --key: #8fd3cf;
+  --key-empty: #d9eeec;
+  --key-missing: #e2e2e2;
+  --selected: #1f6f8b;
+  --text: #222;
+  --muted: #666;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  color: var(--text);
+}
+
+body { margin: 0; }
+[hidden] { display: none !important; } /* else #keypad's display: grid wins */
+header { padding: 12px 20px 0; border-bottom: 1px solid #ddd; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 15px; margin: 16px 0 8px; }
+#files { color: var(--muted); font-size: 12px; margin: 4px 0 8px; word-break: break-all; }
+nav { display: flex; gap: 4px; }
+nav button { border: 1px solid #ccc; border-bottom: none; background: #f5f5f5; padding: 6px 12px;
+  border-radius: 6px 6px 0 0; cursor: pointer; font: inherit; font-size: 13px; }
+nav button.current { background: #fff; font-weight: 600; }
+#status { margin-left: auto; align-self: center; font-size: 13px; color: var(--muted); }
+#revert, #save { border-radius: 6px; margin-bottom: 6px; border-bottom: 1px solid #ccc; }
+#save:not(:disabled) { background: var(--selected); color: #fff; border-color: var(--selected); }
+#save:disabled { cursor: default; }
+
+#error { margin: 12px 20px; padding: 10px; background: #fdecea; border: 1px solid #f5c2bd; border-radius: 6px; }
+#changes { margin: 12px 20px 0; font-size: 13px; }
+main { padding: 0 20px 20px; }
+.hint { color: var(--muted); font-size: 13px; }
+
+#keypad { display: grid; grid-template-columns: 220px minmax(320px, 460px) 1fr; gap: 20px; align-items: start; }
+.pages label { display: block; margin-top: 16px; font-size: 13px; }
+#page-list { list-style: none; padding: 0; margin: 8px 0; font-size: 13px; }
+#page-list li { padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+#page-list li:hover { background: #f0f0f0; }
+#page-list li.current { background: var(--selected); color: #fff; }
+
+.face svg { width: 100%; height: auto; }
+.face text { font-size: 7px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.key { cursor: pointer; stroke: #444; stroke-width: 0.6; }
+.key.programmed { fill: var(--key); }
+.key.empty { fill: var(--key-empty); }
+.key.missing { fill: var(--key-missing); cursor: default; }
+.key.selected { stroke: var(--selected); stroke-width: 2.2; }
+.legend { font-size: 12px; color: var(--muted); }
+.legend span { display: inline-block; width: 12px; height: 12px; border: 1px solid #444;
+  border-radius: 3px; vertical-align: -2px; margin-left: 8px; }
+.legend .programmed { background: var(--key); }
+.legend .empty { background: var(--key-empty); }
+.legend .missing { background: var(--key-missing); }
+.lcd-icon { image-rendering: pixelated; mix-blend-mode: multiply; }
+
+.detail h2 { margin-top: 16px; }
+.detail ol { padding-left: 20px; font-size: 13px; }
+.detail li { margin-bottom: 6px; }
+.detail .fields { color: var(--muted); font-size: 12px; }
+code { font-size: 12px; background: #f3f3f3; padding: 1px 4px; border-radius: 3px; }
+
+table { border-collapse: collapse; font-size: 13px; width: 100%; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+th { background: #fafafa; position: sticky; top: 0; }
+
+input, select { font: inherit; font-size: 13px; }
+input.invalid { border-color: #c0392b; background: #fdecea; }
+td input[type=text] { width: 100%; box-sizing: border-box; min-width: 60px; }
+td input[type=number] { width: 52px; }
+.detail li { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.detail li .describe { flex: 1 1 160px; }
+.detail li button, td button, .add button { font-size: 12px; cursor: pointer; }
+.add { display: flex; gap: 6px; margin: 4px 0 12px; }
+.add input { flex: 1; }
+#link-list li { margin-bottom: 6px; }
+
+.icon-editor { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
+#icon-list { list-style: none; padding: 0; margin: 0; }
+#icon-list li { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 4px;
+  cursor: pointer; font-size: 13px; }
+#icon-list li:hover { background: #f0f0f0; }
+#icon-list li.current { background: var(--selected); color: #fff; }
+#icon-list img { width: 93px; height: 27px; image-rendering: pixelated; background: #c8d6b9;
+  border: 1px solid #999; }
+#icon-grid { display: grid; grid-template-columns: repeat(31, 18px); grid-auto-rows: 18px; gap: 1px;
+  background: #999; border: 1px solid #999; width: max-content; user-select: none; touch-action: none; }
+#icon-grid div { background: #c8d6b9; cursor: crosshair; }
+#icon-grid div.lit { background: #111; }
+.tools { display: flex; gap: 8px; }
+.tools button { font-size: 13px; cursor: pointer; }

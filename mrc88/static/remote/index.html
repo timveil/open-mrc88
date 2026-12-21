@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zones">
+<meta name="theme-color" content="#1f6f8b">
+<title>Zones</title>
+<link rel="stylesheet" href="/remote.css">
+<script src="/remote.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Zones</h1>
+  <button type="button" id="all-off">All off</button>
+</header>
+<p id="error" hidden></p>
+<main id="zones"></main>
+<template id="zone-card">
+  <section class="zone">
+    <div class="row">
+      <h2 class="name"></h2>
+      <button type="button" class="power" aria-pressed="false">Off</button>
+    </div>
+    <div class="controls">
+      <div class="source" role="group" aria-label="Source"></div>
+      <div class="volume-row">
+        <button type="button" class="down" aria-label="Volume down">−</button>
+        <input type="range" class="volume" min="0" step="1" aria-label="Volume">
+        <button type="button" class="up" aria-label="Volume up">+</button>
+        <output class="level"></output>
+      </div>
+      <button type="button" class="mute" aria-pressed="false">Mute</button>
+    </div>
+    <p class="unavailable" hidden>Not answering</p>
+  </section>
+</template>
+</body>
+</html>
