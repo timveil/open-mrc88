@@ -165,7 +165,8 @@ td details summary { cursor: pointer; }
 @media (pointer: coarse) {
   :root { --control-size: 44px; --font-size: 15px; }
   nav button[data-tab] { min-height: 44px; }
-  #page-list li, #icon-list li { padding: 10px 8px; }
+  input:not([type=checkbox]), select { min-height: 44px; } /* common.css makes them 6px shorter */
+  #page-list li, #icon-list li { box-sizing: border-box; min-height: 44px; padding: 10px 8px; }
   input[type=checkbox] { width: 24px; height: 24px; }
   td details summary { padding: 10px 4px; }
   .used-by button { padding: 10px 8px; }
